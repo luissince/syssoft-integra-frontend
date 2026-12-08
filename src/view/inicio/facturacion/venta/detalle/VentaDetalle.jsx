@@ -6,14 +6,13 @@ import {
   formatTime,
   isText,
   isEmpty,
-  formatNumberWithZeros,
+  formatNumberWithZeros
 } from '../../../../../helper/utils.helper';
 import { connect } from 'react-redux';
 import ContainerWrapper from '../../../../../components/Container';
 import {
   createAccountsReceivableVenta,
   detailVenta,
-  documentsPdfInvoicesVenta,
 } from '../../../../../network/rest/principal.network';
 import { CANCELED } from '../../../../../model/types/types';
 import CustomComponent from '@/components/CustomComponent';
@@ -29,11 +28,11 @@ import Image from '../../../../../components/Image';
 import { images } from '../../../../../helper';
 import { alertKit } from 'alert-kit';
 import pdfVisualizer from 'pdf-visualizer';
-import ModalPrinter from './component/ModalPrinter';
 import { cn } from '@/lib/utils';
 import ModalTransaccion from '@/components/ModalTransaccion';
 import { Plus } from 'lucide-react';
-import { sendWhatsAppAsync } from '@/redux/whatsapp.slice';
+import { whatsAppAsync } from '@/redux/whatsappSlice';
+import { documentsPdfVentaUrl } from '@/network/rest/api-client';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -66,7 +65,6 @@ class VentaDetalle extends CustomComponent {
       isOpenModalTerminal: false,
 
       // Atributos del modal printer
-      isOpenModalPrinter: false,
       isOpenSendWhatsapp: false,
 
       // Id principales
@@ -165,27 +163,18 @@ class VentaDetalle extends CustomComponent {
   // Eventos para impresión
   //------------------------------------------------------------------------------------------
   handlePrintInvoices = async (size) => {
-    const url = documentsPdfInvoicesVenta(this.state.idVenta, size);
+    const url = documentsPdfVentaUrl({
+      idVenta: this.state.idVenta, size
+    });
 
     await pdfVisualizer.init({
-      url: url,
+      url,
       title: 'Venta',
       titlePageNumber: 'Página',
       titleLoading: 'Cargando...',
     });
   };
 
-  //------------------------------------------------------------------------------------------
-  // Eventos para impresión en mobil
-  //------------------------------------------------------------------------------------------
-
-  handleOpenModalPrinter = async () => {
-    this.setState({ isOpenModalPrinter: true });
-  };
-
-  handleCloseModalPrinter = () => {
-    this.setState({ isOpenModalPrinter: false });
-  };
 
   //------------------------------------------------------------------------------------------
   // Modal de enviar WhatsApp
@@ -195,20 +184,15 @@ class VentaDetalle extends CustomComponent {
     this.setState({ isOpenSendWhatsapp: true });
   };
 
-  handleProcessSendWhatsapp = async (
-    params,
-    callback,
-  ) => {
+  handleProcessSendWhatsapp = async (params, callback) => {
     const payload = {
-      id: crypto.randomUUID(),
       to: params.phone,
-      name: params.name,
       message: params.message,
       type: params.type,
     };
 
     if (params.type === 'pdf') {
-      const { idCotizacion, cabecera } = this.state;
+      const { idVenta, cabecera } = this.state;
 
       if (!cabecera) {
         alertKit.warning({
@@ -218,7 +202,10 @@ class VentaDetalle extends CustomComponent {
         return;
       }
 
-      payload.url = documentsPdfInvoicesVenta(idCotizacion, params.pdfType);
+      payload.url = documentsPdfVentaUrl({
+        idVenta,
+        size: params.pdfType,
+      });
 
       payload.filename =
         `VENTA ${cabecera.serie}-${cabecera.numeracion} - ${cabecera.informacion}.pdf`;
@@ -226,8 +213,13 @@ class VentaDetalle extends CustomComponent {
       payload.caption = params.message;
     }
 
-    this.props.sendWhatsAppAsync(payload);
+    // Encolar el trabajo de WhatsApp.
+    this.props.whatsAppAsync({
+      type: 'whatsapp',
+      payload,
+    });
 
+    // Continuar con el callback sin esperar el envío.
     await callback?.();
   };
 
@@ -692,7 +684,7 @@ class VentaDetalle extends CustomComponent {
   }
 
   render() {
-    const { loading, msgLoading, idVenta, isOpenSendWhatsapp, isOpenModalPrinter, cabecera } = this.state;
+    const { loading, msgLoading, isOpenSendWhatsapp, cabecera } = this.state;
 
     return (
       <ContainerWrapper>
@@ -756,12 +748,6 @@ class VentaDetalle extends CustomComponent {
           ]}
         />
 
-        <ModalPrinter
-          isOpen={isOpenModalPrinter}
-          handleClose={this.handleCloseModalPrinter}
-          idVenta={idVenta}
-        />
-
         {/* Acciones */}
         <div className="mb-6 flex flex-wrap gap-3">
           <button
@@ -787,7 +773,7 @@ class VentaDetalle extends CustomComponent {
             cabecera && (
               cabecera.idFormaPago === FORMA_PAGO_CREDITO && (
                 <button
-                  className="px-4 py-2 bg-red-600 border border-red-300 text-sm font-medium rounded-lg text-white hover:bg-red-500 flex items-center gap-2"
+                  className="text-b px-4 py-2 bg-red-600 border border-red-300 text-sm font-medium rounded-lg text-white hover:bg-red-500 flex items-center gap-2"
                   onClick={() => this.handleOpenModalPago()}
                 >
                   <Plus className="w-5 h-5" /> Agregar pago
@@ -838,7 +824,7 @@ VentaDetalle.propTypes = {
       email: PropTypes.string,
     }),
   }),
-  sendWhatsAppAsync: PropTypes.func,
+  whatsAppAsync: PropTypes.func,
 };
 
 const mapStateToProps = (state) => {
@@ -849,7 +835,7 @@ const mapStateToProps = (state) => {
 };
 
 const mapDispatchToProps = {
-  sendWhatsAppAsync
+  whatsAppAsync
 };
 
 const ConnectedVentaDetalle = connect(mapStateToProps, mapDispatchToProps)(VentaDetalle);

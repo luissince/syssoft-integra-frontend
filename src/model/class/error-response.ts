@@ -5,10 +5,12 @@ interface HttpErrorResponse {
   response?: {
     data: any;
     status: number;
+    statusText: string;
   };
   code?: string;
   request?: any;
   message?: string;
+  status?: number;
 }
 
 class ErrorResponse {
@@ -22,6 +24,15 @@ class ErrorResponse {
   }
 
   private init(error: HttpErrorResponse): void {
+    console.log()
+
+    if (error.status === 404) {
+      this.type = REQUEST;
+      this.message = error.message || error.response.statusText;
+      this.status = error.status || error.response!.status;
+      return;
+    }
+
     if (error.response && error.response.data instanceof Blob) {
       const reader = new FileReader();
       reader.onload = () => {
@@ -31,30 +42,42 @@ class ErrorResponse {
         this.body = (error.response!.data as any).body || '';
       };
       reader.readAsText(error.response.data);
-    } else if (error.response) {
+      return;
+    }
+
+    if (error.response) {
       this.type = RESPOSE;
       this.status = error.response.status;
       this.message =
         error.response.data?.message ?? String(error.response.data);
       this.body = error.response.data?.body ?? '';
-    } else if (error.request) {
+
+      return;
+    }
+    
+    if (error.request) {
       this.type = REQUEST;
       this.message = 'No se pudo obtener la respuesta del servidor.';
-    } else {
-      if (error.message === 'canceled') {
-        this.type = CANCELED;
-        this.message = 'Se canceló la solicitud al servidor.';
-      } if (axios.isCancel(error) || error.code === "ERR_CANCELED") {
-        this.type = CANCELED;
-        this.message = 'Se canceló la solicitud al servidor.';
-      }
-      else {
-        this.type = ERROR;
-        this.message =
-          error.message ||
-          'Algo salió mal, intente en un par de minutos.';
-      }
+
+      return;
     }
+
+    if (error.message === 'canceled') {
+      this.type = CANCELED;
+      this.message = 'Se canceló la solicitud al servidor.';
+      return;
+    }
+
+    if (axios.isCancel(error) || error.code === "ERR_CANCELED") {
+      this.type = CANCELED;
+      this.message = 'Se canceló la solicitud al servidor.';
+      return;
+    }
+
+    this.type = ERROR;
+    this.message =
+      error.message ||
+      'Algo salió mal, intente en un par de minutos.';
   }
 
   getMessage(): string {

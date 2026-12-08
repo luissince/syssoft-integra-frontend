@@ -52,6 +52,29 @@ const buttonVariants = cva(
           "focus-visible:ring-ring focus-visible:ring-offset-2",
           "focus:outline-none focus:ring-2 focus:ring-ring"
         ),
+        success: cn(
+          "bg-success text-success-foreground hover:bg-success/90",
+          "focus-visible:outline-none focus-visible:ring-2",
+          "focus-visible:ring-success focus-visible:ring-offset-2"
+        ),
+
+        warning: cn(
+          "bg-warning text-warning-foreground hover:bg-warning/90",
+          "focus-visible:outline-none focus-visible:ring-2",
+          "focus-visible:ring-warning focus-visible:ring-offset-2"
+        ),
+
+        info: cn(
+          "bg-info text-info-foreground hover:bg-info/90",
+          "focus-visible:outline-none focus-visible:ring-2",
+          "focus-visible:ring-info focus-visible:ring-offset-2"
+        ),
+
+        error: cn(
+          "bg-error text-error-foreground hover:bg-error/90",
+          "focus-visible:outline-none focus-visible:ring-2",
+          "focus-visible:ring-error focus-visible:ring-offset-2"
+        ),
       },
       size: {
         default: "h-10 px-4 py-2",

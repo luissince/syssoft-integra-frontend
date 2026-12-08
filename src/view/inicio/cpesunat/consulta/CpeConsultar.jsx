@@ -13,7 +13,6 @@ import {
   consultarCpeSunat,
   loadEmpresa,
 } from '../../../../network/rest/principal.network';
-import { downloadFileAsync } from '../../../../redux/downloadSlice';
 import { SpinnerView } from '../../../../components/Spinner';
 import Row from '../../../../components/Row';
 import Column from '../../../../components/Column';
@@ -22,6 +21,8 @@ import Button from '../../../../components/Button';
 import Select from '../../../../components/Select';
 import { alertKit } from 'alert-kit';
 import CustomComponent from '@/components/CustomComponent';
+import Input from '@/components/Input';
+import { exportFileAsync } from '@/redux/fileExportSlice';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -299,15 +300,16 @@ class CpeElectronicos extends CustomComponent {
             alertKit.success({
               title: 'Consultar Comprobante',
               message: 'Resultado: Código ' + result.code + ' ' + result.message,
-            }, () => {
-              const id = guId();
-              this.props.downloadFileAsync({
-                id,
-                url: '',
-                name: result.fileName + '.xml',
-                isFile: true,
-                content: result.xml,
+            }, () => {            
+              this.props.exportFileAsync({
+                type: 'export',
+                payload: {
+                  fileName: result.fileName + '.xml',
+                  content: result.xml,
+                  mimeType: 'application/xml;charset=utf-8',
+                },
               });
+
               this.setState({ codigo: result.code, respuesta: result.message });
             });
 
@@ -386,9 +388,7 @@ class CpeElectronicos extends CustomComponent {
         <Row>
           <Column className="col-md-6 col-sm-12" formGroup={true}>
             <label>Ruc: </label>
-            <input
-              className="form-control"
-              type="text"
+            <Input
               placeholder="Ingrese su RUC"
               ref={this.refRuc}
               value={this.state.ruc}
@@ -419,9 +419,7 @@ class CpeElectronicos extends CustomComponent {
         <Row>
           <Column className="col-md-6 col-sm-12" formGroup={true}>
             <label>usuario: </label>
-            <input
-              className="form-control"
-              type="text"
+            <Input
               placeholder="Ingrese su Usuario"
               ref={this.refUsuario}
               value={this.state.usuario}
@@ -433,12 +431,10 @@ class CpeElectronicos extends CustomComponent {
 
           <Column className="col-md-6 col-sm-12" formGroup={true}>
             <label>Serie: </label>
-            <input
+            <Input
               ref={this.refSerie}
-              className="form-control"
-              type="text"
               placeholder="F001 / B001 / etc"
-              maxLength="4"
+              maxLength={4}
               value={this.state.serie}
               onChange={(value) => this.setState({ serie: value.target.value })}
             />
@@ -448,8 +444,7 @@ class CpeElectronicos extends CustomComponent {
         <Row>
           <Column className="col-md-6 col-sm-12" formGroup={true}>
             <label>Contraseña: </label>
-            <input
-              className="form-control"
+            <Input
               type="password"
               placeholder="Ingrese Contraseña"
               autoComplete="off"
@@ -461,9 +456,8 @@ class CpeElectronicos extends CustomComponent {
 
           <Column className="col-md-6 col-sm-12" formGroup={true}>
             <label>Correlativo: </label>
-            <input
+            <Input
               ref={this.refCorrelativo}
-              className="form-control"
               type="number"
               placeholder="ingrese correlativo (1,2,3...)"
               value={this.state.correlativo}
@@ -513,7 +507,7 @@ CpeElectronicos.propTypes = {
   history: PropTypes.shape({
     goBack: PropTypes.func.isRequired,
   }).isRequired,
-  downloadFileAsync: PropTypes.func,
+  exportFileAsync: PropTypes.func,
 };
 
 const mapStateToProps = (state) => {
@@ -522,7 +516,7 @@ const mapStateToProps = (state) => {
   };
 };
 
-const mapDispatchToProps = { downloadFileAsync };
+const mapDispatchToProps = { exportFileAsync };
 
 const ConnectedCpeElectronicos = connect(
   mapStateToProps,

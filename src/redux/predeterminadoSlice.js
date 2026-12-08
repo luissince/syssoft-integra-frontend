@@ -1,44 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
-import { createAsyncThunk } from '@reduxjs/toolkit';
-import {
-  setPreferidoProducto,
-  filtrarProductoVenta,
-} from '../network/rest/principal.network';
-import SuccessReponse from '../model/class/response';
-
-export const starProduct = createAsyncThunk(
-  'productos/starProduct',
-  async (data) => {
-    await setPreferidoProducto({
-      preferido: data.producto.preferido,
-      idProducto: data.producto.idProducto,
-    });
-
-    const response = await filtrarProductoVenta(data.params);
-    if (response instanceof SuccessReponse) {
-      return response.data.result;
-    }
-
-    throw new Error('Hubo un error al obtener los productos preferidos');
-  },
-);
 
 const initialState = {
   moneda: null,
   empresa: null,
-  productos: [],
-  ventaLista: {
-    data: null,
-    paginacion: null,
-  },
-  ventaCrear: {
-    state: null,
-    local: null,
-  },
-  ventaCrearClasico: {
-    state: null,
-    local: null,
-  },
+
   cotizacionLista: {
     data: null,
     paginacion: null,
@@ -130,48 +95,6 @@ const predeterminadoSlice = createSlice({
     },
     setEmpresa: (state, action) => {
       state.empresa = action.payload;
-    },
-    setProductosFavoritos: (state, action) => {
-      state.productos = action.payload;
-    },
-
-    setListaVentaData: (state, action) => {
-      state.ventaLista.data = action.payload;
-    },
-    setListaVentaPaginacion: (state, action) => {
-      state.ventaLista.paginacion = action.payload;
-    },
-    clearListaVenta: (state) => {
-      state.ventaLista = {
-        data: null,
-        paginacion: null,
-      };
-    },
-
-    setCrearVentaState: (state, action) => {
-      state.ventaCrear.state = action.payload;
-    },
-    setCrearVentaLocal: (state, action) => {
-      state.ventaCrear.local = action.payload;
-    },
-    clearCrearVenta: (state) => {
-      state.ventaCrear = {
-        state: null,
-        local: null,
-      };
-    },
-
-    setCrearVentaClasicoState: (state, action) => {
-      state.ventaCrearClasico.state = action.payload;
-    },
-    setCrearVentaClasicoLocal: (state, action) => {
-      state.ventaCrearClasico.local = action.payload;
-    },
-    clearCrearVentaClasico: (state) => {
-      state.ventaCrearClasico = {
-        state: null,
-        local: null,
-      };
     },
 
     setListaCotizacionData: (state, action) => {
@@ -434,19 +357,8 @@ const predeterminadoSlice = createSlice({
       };
     },
 
-    clearSucursal: (state) => {
-      state.ventaLista = {
-        data: null,
-        paginacion: null,
-      };
-      state.ventaCrear = {
-        state: null,
-        local: null,
-      };
-      state.ventaCrearClasico = {
-        state: null,
-        local: null,
-      };
+    clearSucursal: (state) => {    
+ 
       state.cotizacionLista = {
         data: null,
         paginacion: null,
@@ -532,19 +444,7 @@ const predeterminadoSlice = createSlice({
     clearPredeterminado: (state) => {
       state.moneda = null;
       state.empresa = null;
-      state.productos = [];
-      state.ventaLista = {
-        data: null,
-        paginacion: null,
-      };
-      state.ventaCrear = {
-        state: null,
-        local: null,
-      };
-      state.ventaCrearClasico = {
-        state: null,
-        local: null,
-      };
+  
       state.cotizacionLista = {
         data: null,
         paginacion: null,
@@ -627,38 +527,11 @@ const predeterminadoSlice = createSlice({
       };
     },
   },
-  extraReducers: (builder) => {
-    builder
-      // .addCase(starProduct.pending, (state) => {
-      //   state.loading = true;
-      //   state.error = null;
-      // })
-      .addCase(starProduct.fulfilled, (state, action) => {
-        state.productos = action.payload;
-      });
-    // .addCase(starProduct.rejected, (state, action) => {
-    //   state.loading = false;
-    //   state.error = action.error.message;
-    // });
-  },
 });
 
 export const {
   setMonedaNacional,
-  setProductosFavoritos,
   setEmpresa,
-
-  setListaVentaData,
-  setListaVentaPaginacion,
-  clearListaVenta,
-
-  setCrearVentaState,
-  setCrearVentaLocal,
-  clearCrearVenta,
-
-  setCrearVentaClasicoState,
-  setCrearVentaClasicoLocal,
-  clearCrearVentaClasico,
 
   setListaCotizacionData,
   setListaCotizacionPaginacion,

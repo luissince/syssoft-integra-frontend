@@ -128,9 +128,6 @@ class CotizacionEditar extends CustomComponent {
     // Referencia para el modal producto
     this.refModalProducto = React.createRef();
 
-    // Referencia para el modal impresión
-    this.refModalImpresion = React.createRef();
-
     // Referencia para el modal pre impresión
     this.refModalPreImpresion = React.createRef();
 
@@ -899,10 +896,10 @@ class CotizacionEditar extends CustomComponent {
         />
 
         <ModalImpresion
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
           clear={this.close}
-          handleClose={this.handleCloseImpresion}
+          
+          handleClose={this.handleCloseImpresion}          
           handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
           handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}
           handlePrinter58MM={this.handlePrinterImpresion.bind(this, '58mm')}

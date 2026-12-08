@@ -1,58 +1,57 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import { getFileNameFromContentDisposition, saveBlob } from '../helper/utils.helper';
-import { DownloadSlice } from '@/model/ts/interface/download.interface';
 import { downloadProgress } from '@/network/rest/api-client';
 import axios from 'axios';
 import ErrorResponse from '@/model/class/error-response';
 
-// Definimos el thunk asíncrono para manejar las descargas
+interface DownloadFileAsyncPayload {
+  type: 'download';
+  payload: {
+    fileName?: string;
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+    url: string;
+    data?: any;
+    headers?: Record<string, string>;
+  };
+}
+
+interface DownloadJob {
+  id: string;
+  status: 'pending' | 'success' | 'error';
+  message: string,
+  timestamp: number;
+}
 
 /**
- * Thunk para descargar un archivo.
- *
- * @returns {Promise<*>} Resultado de la descarga o rechazo mediante `rejectWithValue`.
+ * createAsyncThunk<Returned, ThunkArg, ThunkApiConfig>()
+ * 
+ * Returned: tipo de dato que devuelve return cuando termina correctamente.
+ * ThunkArg: tipo de argumento que recibe el thunk.
+ * ThunkApiConfig: configuración de thunkAPI, incluyendo el tipo de error de rejectWithValue.
  */
-export const downloadFileAsync = createAsyncThunk(
-  'downloads/downloadFile',
-  async (
-    {
-      id,
-      fileName,
-      request,
-    }: DownloadSlice,
-    { dispatch, rejectWithValue, signal }
-  ) => {
+export const downloadFileAsync = createAsyncThunk<{ message: string }, DownloadFileAsyncPayload, { rejectValue: { message: string } }>(
+  'downloads/downloadFile', async (arg, thunkAPI) => {
+
+    const { fileName, method, url, data, headers } = arg.payload;
+
     try {
-      const response = await downloadProgress(request, signal, (progress) => {
-        dispatch(
-          progressDownload({
-            id,
-            fileName,
-            ...progress,
-          })
-        );
-      });
+      const request = {
+        method,
+        url,
+        data,
+        headers,
+      };
+
+      const response = await downloadProgress(request, thunkAPI.signal);
 
       const fileNameDownload = getFileNameFromContentDisposition(response.headers['content-disposition']) ?? fileName;
 
       saveBlob(response.data, fileNameDownload);
 
-      dispatch(
-        progressDownload({
-          id,
-          fileName: fileNameDownload,
-          progress: 100,
-          received: response.data.size,
-          total: response.data.size,
-        })
-      );
-
       return {
-        id,
-        success: true,
+        message: `Archivo ${fileNameDownload} descargado correctamente`,
       };
     } catch (error) {
-
       let message = error.message || 'Error descargando archivo';
 
       if (axios.isAxiosError(error)) {
@@ -60,103 +59,66 @@ export const downloadFileAsync = createAsyncThunk(
         message = errorResponse.getMessage();
       }
 
-      return rejectWithValue({
-        id,
-        error: message,
+      return thunkAPI.rejectWithValue({
+        message: message,
       });
     }
-  }
-);
+  });
 
 const downloadSlice = createSlice({
   name: 'downloads',
   initialState: {
-    downloads: [],
+    jobs: [] as DownloadJob[],
   },
-  reducers: {
-    startDownload: (state, action) => {
-      const { id, url } = action.payload;
-      state.downloads.push({
-        id,
-        url,
-        status: 'start',
-        fileName: '',
-        progress: 0,
-        received: 0,
-        total: 0,
-        timestamp: Date.now(),
-      });
-    },
-    progressDownload: (state, action) => {
-      const download = state.downloads.find((d) => d.id === action.payload.id);
-      if (download) {
-        download.status = 'downloading';
-        download.fileName = action.payload.fileName;
-        download.progress = action.payload.progress;
-        download.received = action.payload.received;
-        download.total = action.payload.total;
-      }
-    },
-    successDownload: (state, action) => {
-      const download = state.downloads.find((d) => d.id === action.payload.id);
-      if (download) {
-        download.status = 'success';
-      }
-    },
+  reducers: {   
     removeDownload: (state, action) => {
-      state.downloads = state.downloads.filter(
+      state.jobs = state.jobs.filter(
         (d) => d.id !== action.payload.id,
       );
-    },
-    errorDownload: (state, action) => {
-      const download = state.downloads.find((d) => d.id === action.payload.id);
-      if (download) {
-        download.status = 'error';
-      }
     },
   },
   extraReducers: (builder) => {
     builder
       // Cuando empieza la descarga
       .addCase(downloadFileAsync.pending, (state, action) => {
-        const { id, fileName } = action.meta.arg;
+        const jobId = action.meta.requestId;
 
-        state.downloads.push({
-          id,
-          status: 'start',
-          fileName: fileName,
-          progress: 0,
-          received: 0,
-          total: 0,
-          timestamp: Date.now(),
+        state.jobs.push({
+          id: jobId,
+          status: "pending",
+          message: "Iniciando descarga...",
+          timestamp: Date.now()
         });
       })
       // Cuando termina la descarga
       .addCase(downloadFileAsync.fulfilled, (state, action) => {
-        const download = state.downloads.find((d) => d.id === action.payload.id);
-        if (download) {
-          download.status = 'success';
+        const jobId = action.meta.requestId;
+        const { message } = action.payload
+
+        const job = state.jobs.find((d) => d.id === jobId);
+
+        if (job) {
+          job.status = "success";
+          job.message = message;
         }
       })
       // Si falla la descarga
       .addCase(downloadFileAsync.rejected, (state, action) => {
-        const { id, error } = action.payload as { id: number, error: string };
+        const jobId = action.meta.requestId;
+        const { message } = action.payload
 
-        const download = state.downloads.find((d) => d.id === id);
-        if (download) {
-          download.status = 'error';
-          download.error = error;
+        const job = state.jobs.find((d) => d.id === jobId);
+
+        if (job) {
+          job.status = "error";
+          job.message = message;
         }
       });
   },
 });
 
 export const {
-  startDownload,
-  progressDownload,
-  successDownload,
   removeDownload,
-  errorDownload,
 } = downloadSlice.actions;
 
 export default downloadSlice.reducer;

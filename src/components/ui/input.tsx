@@ -10,7 +10,10 @@ const Input = React.forwardRef<
     <input
       type={type}
       className={cn(
-        "flex h-10 w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400 focus:ring-2 focus:ring-blue-500 focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 file:border-0 file:bg-transparent file:text-sm file:font-medium",
+        "flex h-10 w-full rounded border border-gray-300 bg-white",
+        "px-3 py-2 text-sm text-gray-900 placeholder:text-gray-400",
+        "focus:ring-2 focus:ring-blue-500 focus:border-transparent",
+        "disabled:cursor-not-allowed disabled:opacity-50 file:border-0 file:bg-transparent file:text-sm file:font-medium",
         className
       )}
       ref={ref}

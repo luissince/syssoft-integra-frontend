@@ -3,6 +3,7 @@ import {
   convertNullText,
   formatDecimal,
   isEmpty,
+  millimetersToDots,
   text,
 } from '../../../../../../helper/utils.helper';
 import { connect } from 'react-redux';
@@ -18,7 +19,6 @@ import {
   forSaleCotizacion,
   forSaleVenta,
   createVenta,
-  documentsPdfInvoicesVenta,
   forSalePedido,
   filtrarProductoVenta
 } from '../../../../../../network/rest/principal.network';
@@ -36,14 +36,7 @@ import {
   TIPO_TRATAMIENTO_PRODUCTO_NINGUNO,
 } from '../../../../../../model/types/tipo-tratamiento-producto';
 import { SpinnerView } from '../../../../../../components/Spinner';
-import { getDni, getRuc } from '../../../../../../network/rest/api-client';
-import {
-  clearCrearVenta,
-  setCrearVentaLocal,
-  setCrearVentaState,
-  setProductosFavoritos,
-  starProduct,
-} from '../../../../../../redux/predeterminadoSlice';
+import { documentsPdfVentaBlob, documentsPdfVentaUrl, getDni, getRuc } from '@/network/rest/api-client';
 import {
   ModalImpresion,
 } from '../../../../../../components/MultiModal';
@@ -59,6 +52,10 @@ import { ShoppingBag, ShoppingCart } from 'lucide-react';
 import ContentSale from './component/ContentSale';
 import ModalPrinter from '../../detalle/component/ModalPrinter';
 import pdfVisualizer from 'pdf-visualizer';
+import { setVentaCrear } from '@/redux/ventasSlice';
+import { productoPreferidoAsync, setProductosPreferidos } from '@/redux/productosSlice';
+import { PrinterCommands } from '@/model/class/plugin-printer-escpos';
+import { printAsync } from '@/redux/printer.slice';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -139,9 +136,6 @@ class VentaCrear extends CustomComponent {
       direccion: '',
       cacheCliente: null,
 
-      // Atributos del modal de impresión en mobil
-      isOpenModalPrinter: false,
-
       // Opción para cambiar de vista
       activeTab: 'productos',
 
@@ -154,9 +148,6 @@ class VentaCrear extends CustomComponent {
 
     // Referencia al modal cobrar
     this.refInvoiceView = React.createRef();
-
-    // Referencia al modal impresión
-    this.refModalImpresion = React.createRef();
 
     // Referencia al modal de cotización
     this.refModalCotizacion = React.createRef();
@@ -319,21 +310,26 @@ class VentaCrear extends CustomComponent {
         posicionPagina: 0,
         filasPorPagina: 100,
       });
-      this.props.setProductosFavoritos(productos);
+      this.props.setProductosPreferidos(productos);
       await this.setStateAsync({ productos: productos, loading: false });
       this.updateReduxState();
     }
   };
 
   updateReduxState() {
-    this.props.setCrearVentaState(this.state);
-    this.props.setCrearVentaLocal(this.refInvoiceView.current.state);
+    this.props.setVentaCrear({
+      state: this.state,
+      local: this.refInvoiceView.current.state,
+    })
   }
 
   clearView = async () => {
     await this.setStateAsync(this.initial)
     await this.refCliente.current.restart();
-    await this.props.clearCrearVenta();
+    await this.props.setVentaCrear({
+      state: null,
+      local: null,
+    });
     await this.loadingData();
     this.refInvoiceView.current.clearDataComponents();
     this.updateReduxState();
@@ -473,7 +469,7 @@ class VentaCrear extends CustomComponent {
       posicionPagina: 0,
       filasPorPagina: 100,
     });
-    this.props.setProductosFavoritos(productos);
+    this.props.setProductosPreferidos(productos);
     await this.setStateAsync({ productos: productos });
   }
 
@@ -657,7 +653,7 @@ class VentaCrear extends CustomComponent {
 
   handleStarProduct = (producto) => {
     // Despachar la acción para manejar el cambio en Redux
-    this.props.starProduct({
+    this.props.productoPreferidoAsync({
       params: {
         tipo: 2,
         filtrar: "",
@@ -917,8 +913,48 @@ class VentaCrear extends CustomComponent {
     await this.setStateAsync({ isOpenImpresion: false });
   };
 
+  handlePrinterTauriImpresion = (printerInfo, printerConfig) => {
+    // 1. Capturar los datos antes de limpiar la vista
+    const idVenta = this.state.idVenta;
+
+    // 2. Limpiar y cerrar inmediatamente
+    this.clearView();
+    this.handleCloseImpresion();
+
+    // 3. Despachar el trabajo de impresión
+    this.props.printAsync({
+      printerInfo,
+
+      prepareCommands: async () => {
+        const { success, data } = await documentsPdfVentaBlob({
+          idVenta,
+          size: printerConfig.paperSize,
+          outputType: "png"
+        });
+
+        if (!success || !data) {
+          throw new Error("No se pudo obtener el PDF de venta.");
+        }
+
+        const bytes = Array.from(new Uint8Array(data));
+
+        const printerWidth = millimetersToDots(
+          printerConfig.printableWidthMm,
+          printerConfig.dpi
+        );
+
+        return [
+          PrinterCommands.image(bytes, printerWidth, "atkinson", 100)
+        ];
+      }
+    });
+  };
+
   handlePrinterImpresion = async (size) => {
-    const url = documentsPdfInvoicesVenta(this.state.idVenta, size);
+    const url = documentsPdfVentaUrl({
+      idVenta: this.state.idVenta,
+      size
+    });
 
     pdfVisualizer.printer({
       printable: url,
@@ -930,21 +966,6 @@ class VentaCrear extends CustomComponent {
       },
     });
   };
-
-  //------------------------------------------------------------------------------------------
-  // Modal impresoras mobil
-  //------------------------------------------------------------------------------------------
-
-  handleOpenModalPrinter = async () => {
-    await this.handleCloseImpresion();
-    this.setState({ isOpenModalPrinter: true });
-  }
-
-  handleClosePrintModal = () => {
-    this.setState({ isOpenModalPrinter: false }, () => {
-      this.clearView();
-    });
-  }
 
   //------------------------------------------------------------------------------------------
   // Opciones de cotización
@@ -2036,20 +2057,14 @@ class VentaCrear extends CustomComponent {
         />
 
         <ModalImpresion
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
           clear={this.clearView}
+
           handleClose={this.handleCloseImpresion}
-          handlePrinterMobile={this.handleOpenModalPrinter}
+          handlePrinter={this.handlePrinterTauriImpresion}
           handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
           handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}
           handlePrinter58MM={this.handlePrinterImpresion.bind(this, '58mm')}
-        />
-
-        <ModalPrinter
-          isOpen={this.state.isOpenModalPrinter}
-          handleClose={this.handleClosePrintModal}
-          idVenta={this.state.idVenta}
         />
 
         <ModalVenta
@@ -2151,8 +2166,10 @@ class VentaCrear extends CustomComponent {
 
 VentaCrear.propTypes = {
   productos: PropTypes.array.isRequired,
-  setProductosFavoritos: PropTypes.func.isRequired,
-  starProduct: PropTypes.func.isRequired,
+  setProductosPreferidos: PropTypes.func.isRequired,
+  productoPreferidoAsync: PropTypes.func.isRequired,
+  printAsync: PropTypes.func,
+
   token: PropTypes.shape({
     userToken: PropTypes.shape({
       idUsuario: PropTypes.string.isRequired,
@@ -2168,9 +2185,7 @@ VentaCrear.propTypes = {
     state: PropTypes.object,
     local: PropTypes.object,
   }),
-  setCrearVentaState: PropTypes.func,
-  setCrearVentaLocal: PropTypes.func,
-  clearCrearVenta: PropTypes.func,
+  setVentaCrear: PropTypes.func,
 };
 
 /**
@@ -2180,17 +2195,16 @@ VentaCrear.propTypes = {
 const mapStateToProps = (state) => {
   return {
     token: state.principal,
-    productos: state.predeterminado.productos,
-    ventaCrear: state.predeterminado.ventaCrear,
+    productos: state.productos.preferidos,
+    ventaCrear: state.ventas.ventaCrear,
   };
 };
 
 const mapDispatchToProps = {
-  starProduct,
-  setProductosFavoritos,
-  setCrearVentaState,
-  setCrearVentaLocal,
-  clearCrearVenta,
+  productoPreferidoAsync,
+  setProductosPreferidos,
+  setVentaCrear,
+  printAsync
 };
 
 /**

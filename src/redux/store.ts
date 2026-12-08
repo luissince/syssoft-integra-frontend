@@ -3,9 +3,12 @@ import principalReduce from './principalSlice';
 import noticacionReducer from './noticacionSlice';
 import predeterminadoReducer from './predeterminadoSlice';
 import downloadReducer from './downloadSlice';
+import fileExportReducer from './fileExportSlice';
 import printerReducer from './printer.slice';
-import whatsappReducer from './whatsapp.slice';
-import emailReducer from './email.slice';
+import whatsappReducer from './whatsappSlice';
+import emailReducer from './emailSlice';
+import ventasReducer from './ventasSlice';
+import productosReducer from './productosSlice';
 import { combineReducers } from '@reduxjs/toolkit';
 
 const reducer = combineReducers({
@@ -13,9 +16,13 @@ const reducer = combineReducers({
   predeterminado: predeterminadoReducer,
   principal: principalReduce,
   download: downloadReducer,
+  fileExport: fileExportReducer,
   printer: printerReducer,
   whatsapp: whatsappReducer,
   email: emailReducer,
+
+  ventas: ventasReducer,
+  productos: productosReducer,
 });
 
 const store = configureStore({

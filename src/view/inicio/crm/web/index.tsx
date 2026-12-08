@@ -1,8 +1,11 @@
-import Button from "@/components/Button";
 import ContainerWrapper from "@/components/Container";
 import Title from "@/components/Title";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { isEmpty } from "@/helper/utils.helper";
 import { CANCELED } from "@/model/types/types";
+import { Settings } from "lucide-react";
 import { comboAlmacen, comboSucursal, getIdWeb, processWeb } from "@/network/rest/api-client";
 import { useAppSelector } from "@/redux/hooks";
 import { alertKit } from "alert-kit";
@@ -164,12 +167,12 @@ const WebCrm = () => {
         }
     };
 
-    const handleSelectSucursal = (event: React.ChangeEvent<HTMLSelectElement>) => {
-        setIdSucursal(event.target.value);
+    const handleSelectSucursal = (value: string) => {
+        setIdSucursal(value);
     };
 
-    const handleSelectAlmacen = (event: React.ChangeEvent<HTMLSelectElement>) => {
-        setIdAlmacen(event.target.value);
+    const handleSelectAlmacen = (value: string) => {
+        setIdAlmacen(value);
     };
 
     const handleInputUrl = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -255,6 +258,7 @@ const WebCrm = () => {
             <Title
                 title="Web CRM"
                 subTitle="Configuración"
+                icon={<Settings size={20} />}
                 handleGoBack={handleGoBack}
             />
 
@@ -268,50 +272,64 @@ const WebCrm = () => {
 
 
                 <div className="grid grid-cols-1 md:grid-cols-2  gap-4">
-                    <select
+                    <Select
                         value={idSucursal}
-                        onChange={handleSelectSucursal}
-                        className="w-full px-4 py-2 h-10 border border-gray-300 text-sm rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        onValueChange={handleSelectSucursal}
                     >
-                        <option value="">- SUCURSALES -</option>
-                        {sucursales.map((item, index) => (
-                            <option key={index} value={item.idSucursal}>
-                                {index + 1 + '.- ' + item.nombre}
-                            </option>
-                        ))}
-                    </select>
+                        <SelectTrigger>
+                            <SelectValue placeholder="- SUCURSALES -" />
+                        </SelectTrigger>
 
-                    <select
+                        <SelectContent>
+                            {sucursales.map((item, index) => (
+                                <SelectItem
+                                    key={item.idSucursal}
+                                    value={String(item.idSucursal)}
+                                >
+                                    {index + 1 + ".- " + item.nombre}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select
                         value={idAlmacen}
-                        onChange={handleSelectAlmacen}
-                        className="w-full px-4 py-2 h-10 border border-gray-300 text-sm rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        onValueChange={handleSelectAlmacen}
                     >
-                        <option value="">- ALMACENES -</option>
-                        {almacenes.map((item, index) => (
-                            <option key={index} value={item.idAlmacen}>
-                                {index + 1 + '.- ' + item.nombre}
-                            </option>
-                        ))}
-                    </select>
+                        <SelectTrigger>
+                            <SelectValue placeholder="- ALMACENES -" />
+                        </SelectTrigger>
+
+                        <SelectContent>
+                            {almacenes.map((item, index) => (
+                                <SelectItem
+                                    key={item.idAlmacen}
+                                    value={String(item.idAlmacen)}
+                                >
+                                    {index + 1 + ".- " + item.nombre}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2  gap-4">
-                    <input
-                        type="text"
+                    <Input
                         placeholder="URL"
                         value={url}
                         onChange={handleInputUrl}
-                        className="w-full px-4 py-2 h-10 border border-gray-300 text-sm rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                     />
                 </div>
 
                 {/* ===================== Botones ===================== */}
-                <div className="flex gap-3">
-                    <Button className="btn-primary" onClick={handleSave}>
+                <div className="flex flex-col md:flex-row gap-3">
+                    <Button
+                        onClick={handleSave}>
                         <i className="fa fa-save"></i> Guardar
                     </Button>
+
                     <Button
-                        className="btn-danger"
+                        variant="destructive"
                         onClick={handleGoBack}
                     >
                         <i className="fa fa-close"></i> Cerrar

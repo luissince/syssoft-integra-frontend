@@ -38,6 +38,9 @@ import { alertKit } from 'alert-kit';
 import { JURIDICA } from '@/model/types/tipo-entidad';
 import { BsWhatsapp } from 'react-icons/bs';
 import TextArea from './TextArea';
+import { isTauri } from "@tauri-apps/api/core";
+import { PrinterIcon, TrashIcon } from 'lucide-react';
+import { usePrinter } from '@/hooks/use-printer';
 
 /**
  * Modal para mostrar del impresión.
@@ -49,24 +52,119 @@ const ModalImpresion = ({
 
   buttonTitle = "Realizar otra Operación.",
 
-  refModal,
   isOpen,
   clear,
   handleClose,
-  handleHidden,
 
-  handlePrinterMobile,
+  handlePrinter,
   handlePrinterA4,
   handlePrinter80MM,
   handlePrinter58MM,
 }) => {
+
+  const refModal = React.useRef(null);
+
+  const { printerInfo, printerConfig } = usePrinter();
+
+  const handleCloseModal = async () => {
+    if (clear) clear();
+    await refModal.current.handleOnClose();
+  }
+
+  const handleHidden = () => {
+
+  }
+
+  const renderTauri = () => {
+    return (
+      <div className="flex flex-row md:flex-col items-center justify-center gap-3">
+        <Button
+          autoFocus
+          arrowNavigation
+          className="btn-secondary"
+          onClick={() => {
+            handlePrinter(printerInfo, printerConfig);
+          }}
+        >
+          <div className="flex items-center justify-between space-x-2">
+            <PrinterIcon width={16} />
+            <span>Imprimir</span>
+          </div>
+        </Button>
+
+        <Button
+          arrowNavigation
+          className="btn-danger"
+          onClick={handleCloseModal}
+        >
+          <div className="flex items-center justify-between space-x-2">
+            <TrashIcon width={16} />
+            <span>{buttonTitle}</span>
+          </div>
+        </Button>
+      </div>
+    );
+  }
+
+  const renderWeb = () => {
+
+    return (
+      <>
+        <div className="flex justify-center">
+          <Button
+            autoFocus
+            arrowNavigation
+            className="btn-danger"
+            onClick={handleCloseModal}
+          >
+            <div className="flex items-center justify-between space-x-2">
+              <TrashIcon width={16} />
+              <span>{buttonTitle}</span>
+            </div>
+          </Button>
+        </div>
+
+        <div className="flex flex-row md:flex-col items-center justify-center flex-wrap gap-2-5 mt-3">
+          {handlePrinterA4 && (
+            <Button
+              arrowNavigation
+              className="btn-outline-secondary w-full md:w-auto"
+              onClick={handlePrinterA4}>
+              <i className="fa fa-print"></i> A4
+            </Button>
+          )}
+
+          {handlePrinter80MM && (
+            <Button
+              arrowNavigation
+              className="btn-outline-secondary w-full md:w-auto"
+              onClick={handlePrinter80MM}
+            >
+              <i className="fa fa-print"></i> 80MM
+            </Button>
+          )}
+
+          {handlePrinter58MM && (
+            <Button
+              arrowNavigation
+              className="btn-outline-secondary w-full md:w-auto"
+              onClick={handlePrinter58MM}
+            >
+              <i className="fa fa-print"></i> 58MM
+            </Button>
+          )}
+        </div>
+      </>
+    );
+  }
+
   return (
     <CustomModal
       ref={refModal}
       isOpen={isOpen}
       onClose={handleClose}
       onHidden={handleHidden}
-      contentLabel={'Modal de Impresión'}
+      contentLabel="Modal de Impresión"
       shouldCloseOnEsc={false}
     >
       <CustomModalContentHeader contentRef={refModal} showClose={false}>
@@ -87,46 +185,15 @@ const ModalImpresion = ({
         <div className="alert alert-primary text-center">
           {subTitle}
         </div>
-        <div className="d-flex justify-content-center">
-          <Button
-            autoFocus
-            className="btn-danger"
-            onClick={async () => {
-              if (clear) clear();
-              await refModal.current.handleOnClose();
-            }}
-          >
-            <div className="flex items-center justify-between space-x-2">
-              <img src={images.escoba} width={22} />{' '}
-              <span>{buttonTitle}</span>
-            </div>
-          </Button>
-        </div>
-        <div className="d-flex justify-content-center align-items-center flex-wrap gap-2-5 mt-3">
-          {handlePrinterA4 && (
-            <Button
-              className="btn-outline-secondary"
-              onClick={handlePrinterA4}>
-              <i className="fa fa-print"></i> A4
-            </Button>
-          )}{' '}
-          {handlePrinter80MM && (
-            <Button
-              className="btn-outline-secondary"
-              onClick={handlePrinter80MM}
-            >
-              <i className="fa fa-print"></i> 80MM
-            </Button>
-          )}{' '}
-          {handlePrinter58MM && (
-            <Button
-              className="btn-outline-secondary"
-              onClick={handlePrinter58MM}
-            >
-              <i className="fa fa-print"></i> 58MM
-            </Button>
-          )}
-        </div>
+
+        {
+          isTauri() ? (
+            renderTauri()
+          ) : (
+            renderWeb()
+          )
+        }
+
       </CustomModalContentBody>
     </CustomModal>
   );
@@ -139,13 +206,11 @@ ModalImpresion.propTypes = {
 
   buttonTitle: PropTypes.string,
 
-  refModal: PropTypes.object,
   isOpen: PropTypes.bool.isRequired,
   clear: PropTypes.func,
   handleClose: PropTypes.func.isRequired,
-  handleHidden: PropTypes.func,
 
-  handlePrinterMobile: PropTypes.func,
+  handlePrinter: PropTypes.func,
   handlePrinterA4: PropTypes.func,
   handlePrinter80MM: PropTypes.func,
   handlePrinter58MM: PropTypes.func,

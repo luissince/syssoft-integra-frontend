@@ -15,7 +15,6 @@ import ContainerWrapper from '../../../components/Container';
 import { SpinnerView } from '../../../components/Spinner';
 import Title from '../../../components/Title';
 import Row from '../../../components/Row';
-import Button from '../../../components/Button';
 import Column from '../../../components/Column';
 import Input from '../../../components/Input';
 import Select from '../../../components/Select';
@@ -42,7 +41,6 @@ import {
   documentsExcelPersonaProveedor,
   documentsPdfReportsPersonaProveedor,
 } from '../../../network/rest/principal.network';
-import { guId } from '../../../helper/utils.helper';
 import { downloadFileAsync } from '../../../redux/downloadSlice';
 
 /**
@@ -76,9 +74,9 @@ class RepProveedores extends CustomComponent {
   |
   */
 
-  async componentDidMount() {}
+  async componentDidMount() { }
 
-  componentWillUnmount() {}
+  componentWillUnmount() { }
 
   /*
   |--------------------------------------------------------------------------
@@ -120,9 +118,14 @@ class RepProveedores extends CustomComponent {
   };
 
   handleDownloadExcel = async () => {
-    const id = guId();
     const url = documentsExcelPersonaProveedor();
-    this.props.downloadFileAsync({ id, url });
+
+    this.props.downloadFileAsync({
+      payload: {
+        method: 'GET',
+        url,
+      },
+    });
   };
 
   /*

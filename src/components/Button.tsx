@@ -24,7 +24,8 @@ import { NavLink } from 'react-router-dom';
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   contentClassName?: string;
   className?: string;
-  children: ReactNode; // Definimos children como ReactNode
+  children: ReactNode;
+  arrowNavigation?: boolean;
 }
 
 const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -34,15 +35,48 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       className = "",
       type = "button",
       children,
-      ...rest // ← Aquí van las demás props como onChange, value, etc.
+      arrowNavigation = false,
+      onKeyDown,
+      ...rest
     },
     ref,
   ) => {
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
+      onKeyDown?.(event);
+
+      if (!arrowNavigation || event.defaultPrevented) return;
+
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+      const container = event.currentTarget.parentElement;
+
+      if (!container) return;
+
+      const buttons = Array.from(
+        container.querySelectorAll<HTMLButtonElement>(
+          'button:not(:disabled):not([tabindex="-1"])'
+        )
+      );
+
+      const currentIndex = buttons.indexOf(event.currentTarget);
+
+      if (currentIndex === -1) return;
+
+      const nextIndex =
+        event.key === "ArrowRight"
+          ? (currentIndex + 1) % buttons.length
+          : (currentIndex - 1 + buttons.length) % buttons.length;
+
+      event.preventDefault();
+      buttons[nextIndex]?.focus();
+    };
+
     return (
       <button
         ref={ref}
         type={type}
         className={contentClassName ? contentClassName : `btn ${className}`}
+        onKeyDown={handleKeyDown}
         {...rest}
       >
         {children}

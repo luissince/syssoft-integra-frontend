@@ -154,9 +154,6 @@ class GuiaRemisionCrear extends CustomComponent {
     this.refUbigeoLlegada = React.createRef();
     this.refFiltrarUbigeoLlegada = React.createRef();
 
-    // Referencia y variable del modal imprimir
-    this.refModalImpresion = React.createRef();
-
     //Anular las peticiones
     this.abortController = new AbortController();
   }
@@ -1156,10 +1153,10 @@ class GuiaRemisionCrear extends CustomComponent {
         />
 
         <ModalImpresion
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
           clear={this.clearView}
-          handleClose={this.handleCloseImpresion}
+
+          handleClose={this.handleCloseImpresion}          
           handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
           handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}
           handlePrinter58MM={this.handlePrinterImpresion.bind(this, '58mm')}

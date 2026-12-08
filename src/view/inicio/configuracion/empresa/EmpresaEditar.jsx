@@ -6,8 +6,7 @@ import {
   imageBase64,
   isText,
   isEmpty,
-  convertFileBase64,
-  guId,
+  convertFileBase64
 } from '../../../../helper/utils.helper';
 import { connect } from 'react-redux';
 import ContainerWrapper from '@/components/Container';
@@ -547,8 +546,12 @@ class EmpresaProceso extends CustomComponent {
   handleDownload(url) {
     if (isEmpty(url)) return;
 
-    const id = guId();
-    this.props.downloadFileAsync({ id, url });
+    this.props.downloadFileAsync({
+      payload: {
+        method: 'GET',
+        url,
+      },
+    });
   }
 
   // ------------------------------------------------------------------------

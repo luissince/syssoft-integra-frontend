@@ -9,13 +9,10 @@ import {
   formatCurrency,
   rounded,
 } from '../../../../../helper/utils.helper';
-import SuccessReponse from '../../../../../model/class/response';
-import ErrorResponse from '../../../../../model/class/error-response';
 import { CANCELED } from '../../../../../model/types/types';
 import {
   detailOrdenCompra,
-  documentsPdfInvoicesOrdenCompra,
-  documentsPdfListsOrdenCompra,
+  pdfOrdenCompra,
 } from '../../../../../network/rest/principal.network';
 import Row from '../../../../../components/Row';
 import Column from '../../../../../components/Column';
@@ -39,7 +36,10 @@ import { images } from '../../../../../helper';
 import { alertKit } from 'alert-kit';
 import { ModalSendWhatsApp } from '@/components/MultiModal';
 import { connect } from 'react-redux';
-import { sendWhatsAppAsync } from '@/redux/whatsapp.slice';
+import { whatsAppAsync } from '@/redux/whatsappSlice';
+import React from 'react';
+import { CircleCheck, CircleX, Printer } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -85,7 +85,7 @@ class OrdenCompraDetalle extends CustomComponent {
     if (isText(idOrdenCompra)) {
       this.loadingData(idOrdenCompra);
     } else {
-      this.close();
+      this.goBackView();
     }
   }
 
@@ -107,87 +107,37 @@ class OrdenCompraDetalle extends CustomComponent {
   |
   */
 
-  async loadingData(id) {
+  async loadingData(idOrdenCompra) {
     const params = {
-      idOrdenCompra: id,
+      idOrdenCompra: idOrdenCompra,
     };
 
-    const response = await detailOrdenCompra(
+    const { success, data, message, type } = await detailOrdenCompra(
       params,
       this.abortControllerView.signal,
     );
 
-    if (response instanceof ErrorResponse) {
-      if (response.getType() === CANCELED) return;
+    if (!success) {
+      if (type === CANCELED) return;
 
       alertKit.warning({
         title: 'Orden de Compra',
-        message: response.getMessage(),
+        message: message,
       }, () => {
-        this.close();
+        this.goBackView();
       });
       return;
     }
 
-    response instanceof SuccessReponse;
-    const ordenCompra = response.data;
-
-    const {
-      fecha,
-      hora,
-
-      comprobante,
-      serie,
-      numeracion,
-
-      documento,
-      informacion,
-      telefono,
-      celular,
-      email,
-      direccion,
-
-      estado,
-      observacion,
-      nota,
-      codiso,
-    } = ordenCompra.cabecera;
-
-    const monto = ordenCompra.detalles.reduce(
-      (accumlate, item) => accumlate + item.costo * item.cantidad,
-      0,
-    );
-
     this.setState({
-      idOrdenCompra: id,
-      fechaHora: fecha + ' ' + formatTime(hora),
-
-      comprobante: comprobante,
-      serieNumeracion: serie + '-' + formatNumberWithZeros(numeracion),
-
-      proveedor: documento + ' - ' + informacion,
-      telefono: telefono,
-      celular: celular,
-      email: email,
-      direccion: direccion,
-
-      estado:
-        estado === 1 ? (
-          <span className="text-success">ACTIVO</span>
-        ) : (
-          <span className="text-danger">ANULADO</span>
-        ),
-      observacion: observacion,
-      notas: nota,
-      codiso: codiso,
-      total: monto,
-
-      detalles: ordenCompra.detalles,
+      idOrdenCompra: idOrdenCompra,
+      cabecera: data.cabecera,
+      detalles: data.detalles,
       loading: false,
     });
   }
 
-  close = () => {
+  goBackView = () => {
     this.props.history.goBack();
   };
 
@@ -211,24 +161,14 @@ class OrdenCompraDetalle extends CustomComponent {
   // Procesos impresión
   //------------------------------------------------------------------------------------------
 
-  handlePrintInvoices = async (size) => {
+  handlePrintPdf = async (type, size) => {
     await pdfVisualizer.init({
-      url: documentsPdfInvoicesOrdenCompra(this.state.idOrdenCompra, size),
+      url: pdfOrdenCompra(this.state.idOrdenCompra, type, size),
       title: 'Orden de Compra',
       titlePageNumber: 'Página',
       titleLoading: 'Cargando...',
     });
   };
-
-  handlePrintList = async (size) => {
-    await pdfVisualizer.init({
-      url: documentsPdfListsOrdenCompra(this.state.idOrdenCompra, size),
-      title: 'Orden de Compra',
-      titlePageNumber: 'Página',
-      titleLoading: 'Cargando...',
-    });
-  };
-
 
   //------------------------------------------------------------------------------------------
   // Modal de enviar WhatsApp
@@ -263,8 +203,8 @@ class OrdenCompraDetalle extends CustomComponent {
 
       payload.url =
         params.pdfType === 'list'
-          ? documentsPdfListsOrdenCompra(idOrdenCompra, 'A4')
-          : documentsPdfInvoicesOrdenCompra(idOrdenCompra, params.pdfType);
+          ? pdfOrdenCompra(idOrdenCompra, 'preview', 'A4')
+          : pdfOrdenCompra(idOrdenCompra, 'document', params.pdfType);
 
       payload.filename =
         `COMPRA ${cabecera.serie}-${cabecera.numeracion} - ${cabecera.informacion}.pdf`;
@@ -272,7 +212,7 @@ class OrdenCompraDetalle extends CustomComponent {
       payload.caption = params.message;
     }
 
-    this.props.sendWhatsAppAsync(payload);
+    this.props.whatsAppAsync(payload);
 
     await callback?.();
   };
@@ -297,14 +237,164 @@ class OrdenCompraDetalle extends CustomComponent {
   |
    */
 
+  renderCabecera() {
+    const { loading, cabecera, detalles } = this.state;
+
+    if (loading) return null;
+
+    return (
+      <div className="mb-8 bg-white overflow-hidden">
+        <h2 className="text-lg font-semibold text-gray-800">Cabecera</h2>
+        <div className="divide-y divide-gray-100">
+          {[
+            {
+              label: 'Fecha y Hora', value: () => {
+                return cabecera.fecha + ' ' + formatTime(cabecera.hora);
+              }
+            },
+            {
+              label: 'Comprobante', value: () => {
+                return cabecera.comprobante + '  ' + cabecera.serie + '-' + formatNumberWithZeros(cabecera.numeracion);
+              }
+            },
+            {
+              label: 'Cliente', value: () => {
+                return cabecera.documento + ' - ' + cabecera.informacion;
+              }
+            },
+            { label: 'N° de celular', value: () => cabecera.celular },
+            { label: 'Correo electrónico', value: () => cabecera.email },
+
+
+            { label: 'Tipo', value: () => cabecera.formaPago },
+
+            {
+              label: 'Estado', value: () => {
+                return (
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1",
+                      "font-medium",
+                      cabecera.estado === 1 && "text-green-700",
+                      cabecera.estado === 0 && "text-red-700",
+                    )}
+                  >
+                    {cabecera.estado === 1 ? (
+                      <>
+                        <CircleCheck className="w-4 h-4" />
+                        Activo
+                      </>
+                    ) : (
+                      <>
+                        <CircleX className="w-4 h-4" />
+                        Anulado
+                      </>
+                    )}
+                  </span>
+                );
+              }
+            },
+
+            { label: 'Observación', value: () => cabecera.observacion },
+            { label: 'Nota', value: () => cabecera.nota },
+
+            { label: 'Usuario', value: () => cabecera.usuario },
+            {
+              label: 'Total', value: () => {
+                const monto = detalles.reduce(
+                  (accumlate, item) => accumlate + item.costo * item.cantidad,
+                  0,
+                );
+
+                return formatCurrency(monto, cabecera.codiso)
+              }
+            },
+          ].map((item, i) => (
+            <div key={i} className="grid grid-cols-1 md:grid-cols-4 gap-4 py-3">
+              <p>{item.label}</p>
+              <p className="md:col-span-3 font-bold">{item.value()}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  renderDetalles() {
+    const { loading, cabecera, detalles } = this.state;
+
+    if (loading) return null;
+
+    return (
+      <div className="mb-8 bg-white overflow-hidden">
+        <h2 className="text-lg font-semibold mb-3">Detalles</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead className="bg-[#111727] text-left text-white text-sm">
+              <tr>
+                <th className="p-4">#</th>
+                <th className="p-4">Imagen</th>
+                <th className="p-4">Producto</th>
+                <th className="p-4">Costo</th>
+                <th className="p-4">Categoría</th>
+                <th className="p-4 text-right">Impuesto</th>
+                <th className="p-4 text-right">Cantidad</th>
+                <th className="p-4 text-right">Importe</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {
+                detalles.map((item, index) => {
+                  return (
+                    <React.Fragment key={index}>
+                      <tr className="hover:bg-gray-50">
+                        <td className="p-4">{item.id}</td>
+                        <td className="p-4 text-center">
+                          <div className="max-w-24 aspect-square relative flex items-center justify-center overflow-hidden border border-gray-200 rounded">
+                            <Image
+                              default={images.noImage}
+                              src={item.imagen}
+                              alt={item.producto}
+                              overrideClass="max-w-full max-h-full w-auto h-auto object-contain block"
+                            />
+                          </div>
+                        </td>
+                        <td className="p-4">
+                          <p className="font-mono text-sm text-gray-500">{item.codigo}</p>
+                          <p className="text-black uppercase">{item.producto}</p>
+                        </td>
+                        <td className="p-4 text-left">
+                          {formatCurrency(item.costo, cabecera.codiso)} x <small>{item.medida}</small>
+                        </td>
+                        <td className="p-4">{item.categoria}</td>
+                        <td className="p-4 text-right">{item.impuesto}</td>
+                        <td className="p-4 text-right">{rounded(item.cantidad)}</td>
+                        <td className="p-4 font-medium text-right">
+                          {formatCurrency(item.cantidad * item.costo, cabecera.codiso)}
+                        </td>
+                      </tr>
+                    </React.Fragment>
+                  );
+                })
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   renderTotal() {
+    const { loading, cabecera, detalles } = this.state;
+
+    if (loading) return null;
+
     let subTotal = 0;
     let total = 0;
 
-    for (const item of this.state.detalles) {
+    for (const item of detalles) {
       const cantidad = item.cantidad;
       const valor = item.costo;
-
       const impuesto = item.porcentaje;
 
       const valorActual = cantidad * valor;
@@ -317,7 +407,7 @@ class OrdenCompraDetalle extends CustomComponent {
     }
 
     const impuestosGenerado = () => {
-      const resultado = this.state.detalles.reduce((acc, item) => {
+      const resultado = detalles.reduce((acc, item) => {
         const total = item.cantidad * item.costo;
         const subTotal = calculateTaxBruto(item.porcentaje, total);
         const impuestoTotal = calculateTax(item.porcentaje, subTotal);
@@ -339,36 +429,45 @@ class OrdenCompraDetalle extends CustomComponent {
         return acc;
       }, []);
 
-      return resultado.map((impuesto, index) => {
-        return (
-          <TableRow key={index}>
-            <TableHead className="text-right mb-2">
-              {impuesto.nombre} :
-            </TableHead>
-            <TableHead className="text-right mb-2">
-              {formatCurrency(impuesto.valor, this.state.codiso)}
-            </TableHead>
-          </TableRow>
-        );
-      });
+      return resultado.map((impuesto, index) => (
+        <tr key={index}>
+          <th className="p-2 text-gray-600 text-right">{impuesto.nombre}:</th>
+          <td className="p-2 text-gray-900 font-medium text-right">
+            {formatCurrency(impuesto.valor, cabecera.codiso)}
+          </td>
+        </tr>
+      ));
     };
+
     return (
-      <>
-        <TableRow>
-          <TableHead className="text-right mb-2">SUB TOTAL :</TableHead>
-          <TableHead className="text-right mb-2">
-            {formatCurrency(subTotal, this.state.codiso)}
-          </TableHead>
-        </TableRow>
-        {impuestosGenerado()}
-        <TableRow className="border-bottom"></TableRow>
-        <TableRow>
-          <TableHead className="text-right h5">TOTAL :</TableHead>
-          <TableHead className="text-right h5">
-            {formatCurrency(total, this.state.codiso)}
-          </TableHead>
-        </TableRow>
-      </>
+      <div className="mb-8 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-start-9 lg:col-span-4">
+          <div className="bg-white overflow-hidden">
+            <table className="w-full text-right">
+              <tbody>
+                <tr>
+                  <th className="p-2 text-gray-600 text-right">SUB TOTAL:</th>
+                  <td className="p-2 text-gray-900 font-medium text-right">
+                    {formatCurrency(subTotal, cabecera.codiso)}
+                  </td>
+                </tr>
+                {impuestosGenerado()}
+                <tr>
+                  <td colSpan={2} className="py-2">
+                    <div className="border-t border-gray-200"></div>
+                  </td>
+                </tr>
+                <tr>
+                  <th className="p-2 text-gray-800 font-bold text-right text-lg">TOTAL:</th>
+                  <td className="p-2 text-gray-900 font-bold text-right text-lg">
+                    {formatCurrency(total, cabecera.codiso)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     );
   }
 
@@ -385,7 +484,7 @@ class OrdenCompraDetalle extends CustomComponent {
         <Title
           title="Orden de Compra"
           subTitle="DETALLE"
-          handleGoBack={() => this.close()}
+          handleGoBack={this.goBackView}
         />
 
         <ModalSendWhatsApp
@@ -417,33 +516,34 @@ class OrdenCompraDetalle extends CustomComponent {
           ]}
         />
 
+        {/* Acciones */}
         <div className="mb-6 flex flex-wrap gap-3">
           <button
             className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-500 flex items-center gap-2"
-            onClick={this.handlePrintInvoices.bind(this, 'A4')}
+            onClick={this.handlePrintPdf.bind(this, 'document', "A4")}
           >
-            <i className="fa fa-print"></i> A4
+            <Printer className="w-4 h-4" /> A4
           </button>
 
           <button
             className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-500 flex items-center gap-2"
-            onClick={this.handlePrintInvoices.bind(this, '80mm')}
+            onClick={this.handlePrintPdf.bind(this, 'document', '80mm')}
           >
-            <i className="fa fa-print"></i> 80MM
+            <Printer className="w-4 h-4" /> 80MM
           </button>
 
           <button
             className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-500 flex items-center gap-2"
-            onClick={this.handlePrintInvoices.bind(this, '58mm')}
+            onClick={this.handlePrintPdf.bind(this, 'document', '58mm')}
           >
-            <i className="fa fa-print"></i> 58MM
+            <Printer className="w-4 h-4" /> 58MM
           </button>
 
           <button
-            className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-            onClick={this.handlePrintList.bind(this, 'A4')}
+            className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-500 flex items-center gap-2"
+            onClick={this.handlePrintPdf.bind(this, 'preview', 'A4')}
           >
-            <i className="fa fa-print"></i> Lista
+            <Printer className="w-4 h-4" /> Lista
           </button>
 
           <button
@@ -454,197 +554,14 @@ class OrdenCompraDetalle extends CustomComponent {
           </button>
         </div>
 
-        <Row>
-          <Column
-            className="col-lg-6 col-md-6 col-sm-12 col-12"
-            formGroup={true}
-          >
-            <TableResponsive>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Fecha
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.fechaHora}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Proveedor
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.proveedor}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Telefono
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.telefono}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Celular
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.celular}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Email
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.email}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Dirección
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.direccion}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-              </Table>
-            </TableResponsive>
-          </Column>
+        {/* Cabecera */}
+        {this.renderCabecera()}
 
-          <Column
-            className="col-lg-6 col-md-6 col-sm-12 col-12"
-            formGroup={true}
-          >
-            <TableResponsive>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Comprobante
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.comprobante}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Serie - Numeración
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.serieNumeracion}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Estado
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.estado}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Observación
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.observacion}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Nota
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {this.state.notas}
-                    </TableHead>
-                  </TableRow>
-                  <TableRow>
-                    <TableHead className="table-secondary w-25 p-1 font-weight-normal ">
-                      Total
-                    </TableHead>
-                    <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                      {formatCurrency(this.state.total, this.state.codiso)}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-              </Table>
-            </TableResponsive>
-          </Column>
-        </Row>
+        {/* Detalles */}
+        {this.renderDetalles()}
 
-        <Row>
-          <Column>
-            <TableResponsive>
-              <TableTitle>Detalles</TableTitle>
-              <Table className="table-light table-striped">
-                <TableHeader className="table-dark">
-                  <TableRow>
-                    <TableHead>#</TableHead>
-                    <TableHead className="text-center">Imagen</TableHead>
-                    <TableHead>Producto</TableHead>
-                    <TableHead>Costo</TableHead>
-                    <TableHead>Categoría</TableHead>
-                    <TableHead>Impuesto %</TableHead>
-                    <TableHead>Cantidad</TableHead>
-                    <TableHead>Medida</TableHead>
-                    <TableHead>Importe</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {this.state.detalles.map((item, index) => (
-                    <TableRow key={index}>
-                      <TableCell>{item.id}</TableCell>
-                      <TableCell className="text-center">
-                        <Image
-                          default={images.noImage}
-                          src={item.imagen}
-                          alt={item.producto}
-                          width={100}
-                        />
-                      </TableCell>
-                      <TableCell>
-                        {item.codigo}
-                        <br />
-                        {item.producto}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(item.costo, this.state.codiso)}
-                      </TableCell>
-
-                      <TableCell>{item.categoria}</TableCell>
-                      <TableCell className="text-right">
-                        {item.impuesto}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        {rounded(item.cantidad)}
-                      </TableCell>
-                      <TableCell>{item.medida}</TableCell>
-                      <TableCell className="text-right">
-                        {formatCurrency(
-                          item.cantidad * item.costo,
-                          this.state.codiso,
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableResponsive>
-          </Column>
-        </Row>
-
-        <Row>
-          <Column className="col-lg-9 col-md-9 col-sm-12 col-xs-12"></Column>
-          <Column className="col-lg-3 col-md-3 col-sm-12 col-xs-12">
-            <Table classNameContent="w-100">
-              <TableHeader>{this.renderTotal()}</TableHeader>
-            </Table>
-          </Column>
-        </Row>
+        {/* Totales */}
+        {this.renderTotal()}
       </ContainerWrapper>
     );
   }
@@ -657,12 +574,12 @@ OrdenCompraDetalle.propTypes = {
   location: PropTypes.shape({
     search: PropTypes.string,
   }),
-  sendWhatsAppAsync: PropTypes.func,
+  whatsAppAsync: PropTypes.func,
 };
 
 
 const mapDispatchToProps = {
-  sendWhatsAppAsync
+  whatsAppAsync
 };
 
 const mapStateToProps = (state) => {

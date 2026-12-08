@@ -54,7 +54,6 @@ import {
   formatNumberWithZeros,
   formatTime,
   getPathNavigation,
-  guId,
   isEmpty,
   formatCurrency,
 } from '../../../helper/utils.helper';
@@ -300,9 +299,14 @@ class RepVentas extends CustomComponent {
   };
 
   handleDownloadExcel = async () => {
-    const id = guId();
     const url = documentsExcelVenta();
-    this.props.downloadFileAsync({ id, url });
+
+    this.props.downloadFileAsync({
+      payload: {
+        method: 'GET',
+        url,
+      },
+    });
   };
 
   /*

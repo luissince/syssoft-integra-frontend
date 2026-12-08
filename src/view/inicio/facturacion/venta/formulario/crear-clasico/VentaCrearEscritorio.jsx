@@ -11,6 +11,7 @@ import {
   formatCurrency,
   rounded,
   text,
+  millimetersToDots,
 } from '../../../../../../helper/utils.helper';
 import { connect } from 'react-redux';
 import { PosContainerWrapper } from '../../../../../../components/Container';
@@ -26,7 +27,6 @@ import {
   comboImpuesto,
   filtrarProductoVenta,
   createVenta,
-  documentsPdfInvoicesVenta,
   forSalePedido,
 } from '../../../../../../network/rest/principal.network';
 import SuccessReponse from '../../../../../../model/class/response';
@@ -43,18 +43,12 @@ import {
 } from '../../../../../../model/types/tipo-tratamiento-producto';
 import { FORMA_PAGO_CONTADO } from '../../../../../../model/types/forma-pago';
 import ModalProdcutos from '../common/ModalProductos';
-import { getDni, getRuc } from '../../../../../../network/rest/api-client';
+import { documentsPdfVentaBlob, documentsPdfVentaUrl, getDni, getRuc } from '@/network/rest/api-client';
+
 import { images } from '../../../../../../helper';
 import Input from '../../../../../../components/Input';
 import Select from '../../../../../../components/Select';
 import Button from '../../../../../../components/Button';
-import {
-  clearCrearVentaClasico,
-  setCrearVentaClasicoLocal,
-  setCrearVentaClasicoState,
-  setProductosFavoritos,
-  starProduct,
-} from '../../../../../../redux/predeterminadoSlice';
 import SearchInput from '../../../../../../components/SearchInput';
 import ModalVenta from '../common/ModalVenta';
 import ModalCotizacion from '../common/ModalCotizacion';
@@ -83,6 +77,11 @@ import { JURIDICA } from '@/model/types/tipo-entidad';
 import pdfVisualizer from 'pdf-visualizer';
 import { alertKit } from 'alert-kit';
 import ModalPresentacion from './component/ModalPresentacion';
+import { cn } from '@/lib/utils';
+import { setVentaCrearClasico } from '@/redux/ventasSlice';
+import { productoPreferidoAsync, setProductosPreferidos } from '@/redux/productosSlice';
+import { printAsync } from '@/redux/printer.slice';
+import { PrinterCommands } from '@/model/class/plugin-printer-escpos';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -183,9 +182,6 @@ class VentaCrearEscritorio extends CustomComponent {
     };
 
     this.initial = { ...this.state };
-
-    // Referencia al modal impresión
-    this.refModalImpresion = React.createRef();
 
     // Atributos generales
     this.redCodigoBarras = React.createRef();
@@ -383,23 +379,28 @@ class VentaCrearEscritorio extends CustomComponent {
         posicionPagina: 0,
         filasPorPagina: 100,
       });
-      this.props.setProductosFavoritos(productos);
+      this.props.setProductosPreferidos(productos);
       this.redCodigoBarras.current.focus();
       this.updateReduxState();
     }
   };
 
   updateReduxState() {
-    this.props.setCrearVentaClasicoState(this.state);
-    this.props.setCrearVentaClasicoLocal({
-      index: this.index,
-    });
+    this.props.setVentaCrearClasico({
+      state: this.state,
+      local: {
+        index: this.index,
+      }
+    })
   }
 
   clearView = () => {
     this.setState(this.initial, async () => {
       await this.refPersona.current.restart();
-      await this.props.clearCrearVentaClasico();
+      await this.props.setVentaCrearClasico({
+        state: null,
+        local: null,
+      });
       await this.loadingData();
       this.index = -1;
 
@@ -541,7 +542,7 @@ class VentaCrearEscritorio extends CustomComponent {
       posicionPagina: 0,
       filasPorPagina: 100,
     });
-    this.props.setProductosFavoritos(productos);
+    this.props.setProductosPreferidos(productos);
     await this.setStateAsync({ productos: productos });
     callback();
   }
@@ -1793,8 +1794,48 @@ class VentaCrearEscritorio extends CustomComponent {
     this.setState({ isOpenImpresion: false });
   };
 
-  handlePrinterImpresion = (size) => {
-    const url = documentsPdfInvoicesVenta(this.state.idVenta, size);
+  handlePrinterTauriImpresion = (printerInfo, printerConfig) => {
+    // 1. Capturar los datos antes de limpiar la vista
+    const idVenta = this.state.idVenta;
+
+    // 2. Limpiar y cerrar inmediatamente
+    this.clearView();
+    this.handleCloseImpresion();
+
+    // 3. Despachar el trabajo de impresión
+    this.props.printAsync({
+      printerInfo,
+
+      prepareCommands: async () => {
+        const { success, data } = await documentsPdfVentaBlob({
+          idVenta,
+          size: printerConfig.paperSize,
+          outputType: "png"
+        });
+
+        if (!success || !data) {
+          throw new Error("No se pudo obtener el PDF de venta.");
+        }
+
+        const bytes = Array.from(new Uint8Array(data));
+
+        const printerWidth = millimetersToDots(
+          printerConfig.printableWidthMm,
+          printerConfig.dpi
+        );
+
+        return [
+          PrinterCommands.image(bytes, printerWidth, "atkinson", 100)
+        ];
+      }
+    });
+  };
+
+  handlePrinterImpresion = async (size) => {
+    const url = documentsPdfVentaUrl({
+      idVenta: this.state.idVenta,
+      size
+    });
 
     pdfVisualizer.printer({
       printable: url,
@@ -1981,8 +2022,7 @@ class VentaCrearEscritorio extends CustomComponent {
       nuevoCliente: null,
     }, () => {
       this.updateReduxState();
-    },
-    );
+    });
   };
 
   handleFilterCliente = async (text) => {
@@ -2015,21 +2055,18 @@ class VentaCrearEscritorio extends CustomComponent {
 
   handleSelectItemCliente = (value) => {
     this.refPersona.current.initialize(value.documento);
-    this.setState(
-      {
-        clientes: [],
-        cliente: value,
-        idTipoDocumento: value.idTipoDocumento,
-        numeroDocumento: value.documento,
-        informacion: value.informacion,
-        numeroCelular: value.celular,
-        email: value.email,
-        direccion: value.direccion,
-      },
-      () => {
-        this.updateReduxState();
-      },
-    );
+    this.setState({
+      clientes: [],
+      cliente: value,
+      idTipoDocumento: value.idTipoDocumento,
+      numeroDocumento: value.documento,
+      informacion: value.informacion,
+      numeroCelular: value.celular,
+      email: value.email,
+      direccion: value.direccion,
+    }, () => {
+      this.updateReduxState();
+    });
   };
 
   //------------------------------------------------------------------------------------------
@@ -2136,19 +2173,16 @@ class VentaCrearEscritorio extends CustomComponent {
       (item) => item.idMoneda === this.state.idMoneda,
     );
 
-    this.setState(
-      {
-        idMoneda: moneda.idMoneda,
-        codiso: moneda.codiso,
-        detalleVenta,
-      },
-      async () => {
-        this.reloadProductoPreferidos();
+    this.setState({
+      idMoneda: moneda.idMoneda,
+      codiso: moneda.codiso,
+      detalleVenta,
+    }, async () => {
+      this.reloadProductoPreferidos();
 
-        const invoice = document.getElementById(this.idSidebarConfiguration);
-        invoice.classList.remove('toggled');
-      },
-    );
+      const invoice = document.getElementById(this.idSidebarConfiguration);
+      invoice.classList.remove('toggled');
+    });
   };
 
   //------------------------------------------------------------------------------------------
@@ -2276,10 +2310,9 @@ class VentaCrearEscritorio extends CustomComponent {
               producto.inventarios.map((item, index) => (
                 <div
                   key={index}
-                  className={`${producto.inventarios.length - 1 === index
-                    ? ''
-                    : ' border-bottom  mb-2'
-                    } `}
+                  className={cn(
+                    producto.inventarios.length - 1 !== index && "border-bottom mb-2"
+                  )}
                 >
                   <span>{item.almacen}</span>
                   <p className="my-1">{rounded(item.cantidad)}</p>
@@ -2310,7 +2343,6 @@ class VentaCrearEscritorio extends CustomComponent {
           <TableCell className="text-center">
             {formatCurrency(producto.precio, codiso)}
           </TableCell>
-          {/* <td className='text-center'>0%</td> */}
           <TableCell className="text-center">
             {formatCurrency(producto.precio * cantidad, codiso)}
           </TableCell>
@@ -2342,10 +2374,11 @@ class VentaCrearEscritorio extends CustomComponent {
         />
 
         <ModalImpresion
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
           clear={this.clearView}
+
           handleClose={this.handleCloseImpresion}
+          handlePrinter={this.handlePrinterTauriImpresion}
           handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
           handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}
           handlePrinter58MM={this.handlePrinterImpresion.bind(this, '58mm')}
@@ -2825,8 +2858,10 @@ class VentaCrearEscritorio extends CustomComponent {
 
 VentaCrearEscritorio.propTypes = {
   productos: PropTypes.array.isRequired,
-  setProductosFavoritos: PropTypes.func.isRequired,
-  starProduct: PropTypes.func.isRequired,
+  setProductosPreferidos: PropTypes.func.isRequired,
+  productoPreferidoAsync: PropTypes.func.isRequired,
+  printAsync: PropTypes.func,
+
   token: PropTypes.shape({
     userToken: PropTypes.shape({
       idUsuario: PropTypes.string.isRequired,
@@ -2842,9 +2877,7 @@ VentaCrearEscritorio.propTypes = {
     state: PropTypes.object,
     local: PropTypes.object,
   }),
-  setCrearVentaClasicoState: PropTypes.func,
-  setCrearVentaClasicoLocal: PropTypes.func,
-  clearCrearVentaClasico: PropTypes.func,
+  setVentaCrearClasico: PropTypes.func,
 };
 
 /**
@@ -2854,17 +2887,16 @@ VentaCrearEscritorio.propTypes = {
 const mapStateToProps = (state) => {
   return {
     token: state.principal,
-    productos: state.predeterminado.productos,
-    ventaCrearClasico: state.predeterminado.ventaCrearClasico,
+    productos: state.productos.preferidos,
+    ventaCrearClasico: state.ventas.ventaCrearClasico,
   };
 };
 
 const mapDispatchToProps = {
-  starProduct,
-  setProductosFavoritos,
-  setCrearVentaClasicoState,
-  setCrearVentaClasicoLocal,
-  clearCrearVentaClasico,
+  productoPreferidoAsync,
+  setProductosPreferidos,
+  setVentaCrearClasico,
+  printAsync
 };
 
 /**

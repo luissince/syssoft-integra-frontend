@@ -1,13 +1,14 @@
 import ErrorResponse from '@/model/class/error-response';
 import Resolve, { ResolveResponse } from '@/model/class/resolve';
 import SuccessResponse from '@/model/class/response';
-import AlmacenInterface from '@/model/ts/interface/AlmacenInterface';
+import AlmacenInterface from '@/model/ts/interface/almacen.interface';
 import SucursalInterface from '@/model/ts/interface/sucursal.interface';
 import DashboardInterface from '@/model/ts/interface/dashboard.interface';
 import axios, { AxiosRequestConfig } from 'axios';
 import WebInterface from '@/model/ts/interface/web.interface';
 import { DniInterface, RucInterface } from '@/model/ts/interface/dniruc.interface';
 import PlazoInterface from '@/model/ts/interface/plazo.interface';
+import DispositivoInterface from '@/model/ts/interface/dispositivo.interface';
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_APP_BACK_END,
@@ -173,7 +174,55 @@ export async function comboPlazo(signal: AbortSignal): Promise<ResolveResponse<P
 |--------------------------------------------------------------------------
 */
 
-export async function sendTextWhatsapp(body: { to: string, message: string }, signal = null): Promise<ResolveResponse<string>> {
+export async function createSessionWhatsApp(signal = null): Promise<ResolveResponse<string>> {
+  return await Resolve.safe(
+    apiClient.post("/api/ycloud/sessions", {
+      signal
+    }),
+  );
+}
+
+export async function deleteSessionWhatsApp(signal = null): Promise<ResolveResponse<string>> {
+  return await Resolve.safe(
+    apiClient.delete("/api/ycloud/sessions", {
+      signal
+    }),
+  );
+}
+
+export async function getQrWhatsApp(signal = null): Promise<ResolveResponse<any>> {
+  return await Resolve.safe(
+    apiClient.get("/api/ycloud/qr", {
+      signal
+    }),
+  );
+}
+
+export async function statusWhatsApp(signal = null): Promise<ResolveResponse<any>> {
+  return await Resolve.safe(
+    apiClient.get("/api/ycloud/status", {
+      signal
+    }),
+  );
+}
+
+export async function restartWhatsApp(signal = null): Promise<ResolveResponse<any>> {
+  return await Resolve.safe(
+    apiClient.post("/api/ycloud/restart", {
+      signal
+    }),
+  );
+}
+
+export async function logoutWhatsApp(signal = null): Promise<ResolveResponse<any>> {
+  return await Resolve.safe(
+    apiClient.post("/api/ycloud/logout", {
+      signal
+    }),
+  );
+}
+
+export async function sendTextWhatsApp(body: { to: string, message: string }, signal = null): Promise<ResolveResponse<string>> {
   return await Resolve.safe(
     apiClient.post("/api/ycloud/text", body, {
       signal
@@ -181,9 +230,74 @@ export async function sendTextWhatsapp(body: { to: string, message: string }, si
   );
 }
 
-export async function sendDocumentWhatsapp(body: { to: string, url: string, filename: string, caption: string }, signal = null): Promise<ResolveResponse<string>> {
+export async function sendDocumentWhatsApp(body: { to: string, url: string, filename: string, caption: string }, signal = null): Promise<ResolveResponse<string>> {
   return await Resolve.safe(
     apiClient.post("/api/ycloud/document", body, {
+      signal
+    }),
+  );
+}
+
+/*
+|--------------------------------------------------------------------------
+| ENDPOINTS DE VENTA
+|--------------------------------------------------------------------------
+*/
+
+type DocumentParams = {
+  idVenta: string;
+  size: "A4" | "80mm" | "58mm";
+  outputType?: "pdf" | "jpeg" | "png";
+  params?: Record<string, string>;
+};
+
+function getDocumentsPdfVentaUrl({
+  idVenta,
+  size,
+  outputType = "pdf",
+}: DocumentParams) {
+  const url = `/api/factura/pdf/document/${idVenta}/${size}/${outputType}`;
+
+  return `${apiClient.getUri()}${url}`;
+}
+
+// Siempre devuelve una URL
+export function documentsPdfVentaUrl(options: DocumentParams) {
+  return getDocumentsPdfVentaUrl(options);
+}
+
+// Siempre devuelve el documento
+export async function documentsPdfVentaBlob({
+  params = {},
+  ...options
+}: DocumentParams) {
+  const url = getDocumentsPdfVentaUrl(options);
+
+  return await Resolve.safe(
+    apiClient.get(url, {
+      params,
+      responseType: "arraybuffer",
+    })
+  );
+}
+
+/*
+|--------------------------------------------------------------------------
+| ENDPOINTS DE DISPOTIVO
+|--------------------------------------------------------------------------
+*/
+
+export async function getDispositivoByTipo(idTipoDispositivo: number, signal: AbortSignal = null) {
+  return await Resolve.safe<DispositivoInterface>(
+    apiClient.get(`/api/dispositivo/${idTipoDispositivo}`, {
+      signal
+    }),
+  );
+}
+
+export async function saveDispostivo(body: DispositivoInterface, signal: AbortSignal = null): Promise<ResolveResponse<string>> {
+  return await Resolve.safe(
+    apiClient.post('/api/dispositivo/', body, {
       signal
     }),
   );

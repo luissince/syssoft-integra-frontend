@@ -27,7 +27,7 @@ import { CANCELED } from '../../../../../../model/types/types';
 import { connect } from 'react-redux';
 import DetalleImagen from '../component/DetalleImagen';
 import {
-  TIPO_TRATAMIENTO_PRODUCTO_NINGUNO
+  TIPO_TRATAMIENTO_PRODUCTO_UNIDADES
 } from '../../../../../../model/types/tipo-tratamiento-producto';
 import Title from '../../../../../../components/Title';
 import { SpinnerView } from '../../../../../../components/Spinner';
@@ -65,7 +65,7 @@ class ProductoEditar extends CustomComponent {
       idMedida: "",
       idCategoria: "",
 
-      idTipoTratamientoProducto: TIPO_TRATAMIENTO_PRODUCTO_NINGUNO,
+      idTipoTratamientoProducto: TIPO_TRATAMIENTO_PRODUCTO_UNIDADES,
       costo: "",
       precio: "",
 

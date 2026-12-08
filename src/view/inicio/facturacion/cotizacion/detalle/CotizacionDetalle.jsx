@@ -31,7 +31,7 @@ import { images } from '../../../../../helper';
 import { cn } from '@/lib/utils';
 import { CircleCheck, CircleX } from 'lucide-react';
 import { alertKit } from 'alert-kit';
-import { sendWhatsAppAsync } from '@/redux/whatsapp.slice';
+import { whatsAppAsync } from '@/redux/whatsappSlice';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -216,7 +216,7 @@ class CotizacionDetalle extends CustomComponent {
       payload.caption = params.message;
     }
 
-    this.props.sendWhatsAppAsync(payload);
+    this.props.whatsAppAsync(payload);
 
     await callback?.();
   };
@@ -341,7 +341,7 @@ class CotizacionDetalle extends CustomComponent {
                 <th className="p-4">Categoría</th>
                 <th className="p-4 text-right">Impuesto</th>
                 <th className="p-4 text-right">Cantidad</th>
-                <th className="p-4 text-right">Monto</th>
+                <th className="p-4 text-right">Importe</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -711,7 +711,7 @@ CotizacionDetalle.propTypes = {
       email: PropTypes.string,
     }),
   }),
-  sendWhatsAppAsync: PropTypes.func,
+  whatsAppAsync: PropTypes.func,
 };
 
 const mapStateToProps = (state) => {
@@ -722,7 +722,7 @@ const mapStateToProps = (state) => {
 };
 
 const mapDispatchToProps = {
-  sendWhatsAppAsync
+  whatsAppAsync
 };
 
 const ConnectedCotizacionDetalle = connect(

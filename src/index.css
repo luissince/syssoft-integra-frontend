@@ -11,40 +11,72 @@
 @layer base {
   :root {
     /* Fondo y texto principal */
-    --background: hsl(0 0% 100%);               /* Blanco */
-    --foreground: hsl(20 14.3% 4.1%);           /* Casi negro (texto principal) */
+    --background: hsl(0 0% 100%);
+    /* Blanco */
+    --foreground: hsl(20 14.3% 4.1%);
+    /* Casi negro (texto principal) */
 
     /* Tarjetas y popovers */
-    --card: hsl(0 0% 100%);                     /* Blanco */
-    --card-foreground: hsl(20 14.3% 4.1%);      /* Texto oscuro */
+    --card: hsl(0 0% 100%);
+    /* Blanco */
+    --card-foreground: hsl(20 14.3% 4.1%);
+    /* Texto oscuro */
     --popover: hsl(0 0% 100%);
     --popover-foreground: hsl(20 14.3% 4.1%);
 
     /* Colores principales del sistema */
-    --primary: hsl(215 100% 30%);               /* Azul oscuro */
-    --primary-foreground: hsl(26 83.3% 14.1%);  /* Texto sobre el primario */
+    --primary: hsl(215 100% 30%);
+    /* Azul oscuro */
+    --primary-foreground: hsl(0 0% 100%);
+    /* Texto sobre el primario */
 
-    --info: hsl(210 100% 45%);                  /* Azul brillante */
-    --warning: hsl(39 92% 49%);                 /* Amarillo anaranjado */
-    --error: hsl(355 78% 58%);                  /* Rojo medio */
-    --success: hsl(136 54% 43%);                /* Verde medio */
+    /* SUCCESS - Verde */
+    --success: hsl(142 71% 35%);
+    --success-foreground: hsl(0 0% 100%);
+    --success-muted: hsl(142 76% 94%);
+    --success-border: hsl(142 60% 80%);
+
+    /* WARNING - Ámbar */
+    --warning: hsl(32 95% 40%);
+    --warning-foreground: hsl(0 0% 100%);
+    --warning-muted: hsl(38 100% 94%);
+    --warning-border: hsl(38 85% 78%);
+
+    /* INFO - Azul */
+    --info: hsl(210 90% 42%);
+    --info-foreground: hsl(0 0% 100%);
+    --info-muted: hsl(210 100% 95%);
+    --info-border: hsl(210 75% 82%);
+
+    /* ERROR - Rojo */
+    --error: hsl(0 72% 48%);
+    --error-foreground: hsl(0 0% 100%);
+    --error-muted: hsl(0 100% 96%);
+    --error-border: hsl(0 80% 85%);
 
     /* Colores secundarios y neutros */
-    --secondary: hsl(60 4.8% 95.9%);            /* Gris claro */
-    --secondary-foreground: hsl(24 9.8% 10%);   /* Gris oscuro */
+    --secondary: hsl(60 4.8% 95.9%);
+    /* Gris claro */
+    --secondary-foreground: hsl(24 9.8% 10%);
+    /* Gris oscuro */
+
     --muted: hsl(60 4.8% 95.9%);
     --muted-foreground: hsl(25 5.3% 44.7%);
     --accent: hsl(60 4.8% 95.9%);
     --accent-foreground: hsl(24 9.8% 10%);
 
     /* Estados destructivos */
-    --destructive: hsl(0 84.2% 60.2%);          /* Rojo vibrante */
-    --destructive-foreground: hsl(60 9.1% 97.8%); /* Blanco cálido */
+    --destructive: hsl(0 84.2% 60.2%);
+    /* Rojo vibrante */
+    --destructive-foreground: hsl(60 9.1% 97.8%);
+    /* Blanco cálido */
 
     /* Bordes y entradas */
-    --border: hsl(20 5.9% 90%);                 /* Gris claro */
+    --border: hsl(20 5.9% 90%);
+    /* Gris claro */
     --input: hsl(20 5.9% 90%);
-    --ring: hsl(38 92% 50%);                    /* Amarillo dorado */
+    --ring: hsl(38 92% 50%);
+    /* Amarillo dorado */
 
     /* Radio base de los elementos */
     --radius: hsl(0.5rem);
@@ -55,40 +87,74 @@
      ================================ */
   .dark {
     /* Fondo y texto principal */
-    --background: hsl(20 14.3% 4.1%);           /* Gris casi negro */
-    --foreground: hsl(60 9.1% 97.8%);           /* Casi blanco */
+    --background: hsl(20 14.3% 4.1%);
+    /* Gris casi negro */
+    --foreground: hsl(60 9.1% 97.8%);
+    /* Casi blanco */
 
     /* Tarjetas y popovers */
-    --card: hsl(24 10% 10%);                    /* Gris oscuro más suave */
-    --card-foreground: hsl(60 9.1% 97.8%);      /* Texto claro */
+    --card: hsl(24 10% 10%);
+    /* Gris oscuro más suave */
+    --card-foreground: hsl(60 9.1% 97.8%);
+    /* Texto claro */
     --popover: hsl(24 10% 10%);
     --popover-foreground: hsl(60 9.1% 97.8%);
 
     /* Colores principales ajustados para contraste en fondo oscuro */
-    --primary: hsl(215 100% 60%);               /* Azul más claro */
-    --primary-foreground: hsl(215 100% 12%);    /* Azul muy oscuro para contraste invertido */
+    --primary: hsl(215 100% 60%);
+    /* Azul más claro */
+    --primary-foreground: hsl(0 0% 100%);
+    /* Azul muy oscuro para contraste invertido */
 
-    --info: hsl(210 100% 75%);                  /* Azul claro tipo “cielo” */
-    --warning: hsl(39 92% 60%);                 /* Amarillo más suave, no tan chillón */
-    --error: hsl(355 78% 70%);                  /* Rojo más claro (evita saturación excesiva) */
-    --success: hsl(136 54% 55%);                /* Verde más luminoso */
+    /* SUCCESS */
+    --success: hsl(142 65% 48%);
+    --success-foreground: hsl(0 0% 100%);
+    --success-muted: hsl(142 45% 16%);
+    --success-border: hsl(142 40% 28%);
+
+    /* WARNING */
+    --warning: hsl(38 95% 58%);
+    --warning-foreground: hsl(24 20% 10%);
+    --warning-muted: hsl(38 45% 17%);
+    --warning-border: hsl(38 45% 30%);
+
+    /* INFO */
+    --info: hsl(210 90% 65%);
+    --info-foreground: hsl(215 50% 12%);
+    --info-muted: hsl(210 45% 17%);
+    --info-border: hsl(210 45% 30%);
+
+    /* ERROR */
+    --error: hsl(0 75% 65%);
+    --error-foreground: hsl(0 0% 100%);
+    --error-muted: hsl(0 40% 18%);
+    --error-border: hsl(0 40% 30%);
 
     /* Colores secundarios y neutros */
-    --secondary: hsl(12 6.5% 15.1%);            /* Gris oscuro cálido */
-    --secondary-foreground: hsl(60 9.1% 97.8%); /* Texto claro */
-    --muted: hsl(12 6.5% 18%);                  /* Gris algo más visible */
-    --muted-foreground: hsl(25 5.4% 63.9%);     /* Gris claro */
-    --accent: hsl(12 6.5% 15.1%);               /* Igual que secundario para coherencia */
+    --secondary: hsl(12 6.5% 15.1%);
+    /* Gris oscuro cálido */
+    --secondary-foreground: hsl(60 9.1% 97.8%);
+    /* Texto claro */
+    --muted: hsl(12 6.5% 18%);
+    /* Gris algo más visible */
+    --muted-foreground: hsl(25 5.4% 63.9%);
+    /* Gris claro */
+    --accent: hsl(12 6.5% 15.1%);
+    /* Igual que secundario para coherencia */
     --accent-foreground: hsl(60 9.1% 97.8%);
 
     /* Estado destructivo */
-    --destructive: hsl(0 70% 40%);              /* Rojo oscuro */
-    --destructive-foreground: hsl(60 9.1% 97.8%); /* Texto claro */
+    --destructive: hsl(0 70% 40%);
+    /* Rojo oscuro */
+    --destructive-foreground: hsl(60 9.1% 97.8%);
+    /* Texto claro */
 
     /* Bordes e inputs */
-    --border: hsl(12 6.5% 20%);                 /* Gris oscuro */
+    --border: hsl(12 6.5% 20%);
+    /* Gris oscuro */
     --input: hsl(12 6.5% 20%);
-    --ring: hsl(38 92% 60%);                    /* Dorado más suave */
+    --ring: hsl(38 92% 60%);
+    /* Dorado más suave */
   }
 }
 

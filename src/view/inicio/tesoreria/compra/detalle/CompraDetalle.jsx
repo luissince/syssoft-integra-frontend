@@ -30,7 +30,7 @@ import { ModalPago, ModalSendWhatsApp } from '@/components/MultiModal';
 import { connect } from 'react-redux';
 import { alertKit } from 'alert-kit';
 import { CANCELED } from '@/model/types/types';
-import { sendWhatsAppAsync } from '@/redux/whatsapp.slice';
+import { whatsAppAsync } from '@/redux/whatsappSlice';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -233,7 +233,7 @@ class CompraDetalle extends CustomComponent {
       payload.caption = params.message;
     }
 
-    this.props.sendWhatsAppAsync(payload);
+    this.props.whatsAppAsync(payload);
 
     await callback?.();
   };
@@ -813,7 +813,7 @@ CompraDetalle.propTypes = {
   location: PropTypes.shape({
     search: PropTypes.string,
   }),
-  sendWhatsAppAsync: PropTypes.func,
+  whatsAppAsync: PropTypes.func,
 };
 
 
@@ -824,7 +824,7 @@ const mapStateToProps = (state) => {
 };
 
 const mapDispatchToProps = {
-  sendWhatsAppAsync
+  whatsAppAsync
 };
 
 const ConnectedCompraDetalle = connect(

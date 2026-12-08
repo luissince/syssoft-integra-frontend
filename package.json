@@ -11,6 +11,8 @@
     "current": "vite",
     "lint": "eslint src --ext .js,.jsx",
     "preview": "vite preview",
+    "tauri": "tauri dev",
+    "tauri:build": "tauri build",
     "format": "prettier --write ./src",
     "patch": "npm version patch"
   },
@@ -24,9 +26,11 @@
   },
   "dependencies": {
     "@radix-ui/react-popover": "^1.1.15",
+    "@radix-ui/react-select": "^2.4.1",
     "@radix-ui/react-slot": "1.2.3",
     "@radix-ui/react-tabs": "^1.1.13",
     "@reduxjs/toolkit": "2.2.3",
+    "@tauri-apps/api": "^2.12.5",
     "@types/react-modal": "3.16.3",
     "alert-kit": "^2.2.11",
     "axios": "1.7.8",
@@ -48,11 +52,13 @@
     "socket.io-client": "4.5.1",
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
+    "tauri-plugin-printer": "^2.0.3",
     "toast-kit": "1.0.7",
     "vaul": "^0.9.6"
   },
   "devDependencies": {
     "@eslint/js": "9.27.0",
+    "@tauri-apps/cli": "^2.12.6",
     "@types/eslint-plugin-react-refresh": "0.4.0",
     "@types/react": "18.2.43",
     "@types/react-dom": "18.2.17",
