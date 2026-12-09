@@ -154,9 +154,6 @@ class PedidoEditar extends CustomComponent {
     // Referencia para el modal producto
     this.refModalProducto = React.createRef();
 
-    // Referencia para el modal impresión
-    this.refModalImpresion = React.createRef();
-
     // Atributos para el modal configuración
     this.idSidebarConfiguration = 'idSidebarConfiguration';
     this.refImpuesto = React.createRef();
@@ -1017,8 +1014,8 @@ class PedidoEditar extends CustomComponent {
         />
 
         <ModalImpresion
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
+
           handleClose={this.handleCloseImpresion}
           handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
           handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}

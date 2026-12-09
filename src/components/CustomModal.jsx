@@ -360,7 +360,7 @@ export const CustomModalContentOverflow = (props) => {
 
   return (
     <div className={`flex w-full h-full ${className}`}>
-      <div className="flex flex-col" style={{ flex: '1 1 0%' }}>
+      <div className="flex flex-col flex-[1_1_0%]">
         <div className="h-full overflow-auto">
           <div className="h-full">{children}</div>
         </div>

@@ -15,8 +15,7 @@ import {
 import { CANCELED } from '../../../../../model/types/types';
 import {
   detailCotizacion,
-  documentsPdfInvoicesCotizacion,
-  documentsPdfListsCotizacion,
+  getUrlPdfCotizacion
 } from '../../../../../network/rest/principal.network';
 import Title from '../../../../../components/Title';
 import { SpinnerView } from '../../../../../components/Spinner';
@@ -31,7 +30,7 @@ import { images } from '../../../../../helper';
 import { cn } from '@/lib/utils';
 import { CircleCheck, CircleX } from 'lucide-react';
 import { alertKit } from 'alert-kit';
-import { sendWhatsAppAsync } from '@/redux/whatsapp.slice';
+import { whatsAppAsync } from '@/redux/whatsappSlice';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -156,23 +155,15 @@ class CotizacionDetalle extends CustomComponent {
   // Procesos impresión
   //------------------------------------------------------------------------------------------
 
-  handlePrintInvoices = async (size) => {
+  handlePrintPdf = async (type, size) => {
     await pdfVisualizer.init({
-      url: documentsPdfInvoicesCotizacion(this.state.idCotizacion, size),
+      url: getUrlPdfCotizacion(this.state.idCotizacion, type, size),
       title: 'Cotización',
       titlePageNumber: 'Página',
       titleLoading: 'Cargando...',
     });
   };
 
-  handlePrintList = async (size) => {
-    await pdfVisualizer.init({
-      url: documentsPdfListsCotizacion(this.state.idCotizacion, size),
-      title: 'Cotización',
-      titlePageNumber: 'Página',
-      titleLoading: 'Cargando...',
-    });
-  };
 
   //------------------------------------------------------------------------------------------
   // Modal de enviar WhatsApp
@@ -207,8 +198,8 @@ class CotizacionDetalle extends CustomComponent {
 
       payload.url =
         params.pdfType === 'list'
-          ? documentsPdfListsCotizacion(idCotizacion, 'A4')
-          : documentsPdfInvoicesCotizacion(idCotizacion, params.pdfType);
+          ? getUrlPdfCotizacion(idCotizacion, 'preview', 'A4')
+          : getUrlPdfCotizacion(idCotizacion, 'document', params.pdfType);
 
       payload.filename =
         `COTIZACIÓN ${cabecera.serie}-${cabecera.numeracion} - ${cabecera.informacion}.pdf`;
@@ -216,7 +207,7 @@ class CotizacionDetalle extends CustomComponent {
       payload.caption = params.message;
     }
 
-    this.props.sendWhatsAppAsync(payload);
+    this.props.whatsAppAsync(payload);
 
     await callback?.();
   };
@@ -341,7 +332,7 @@ class CotizacionDetalle extends CustomComponent {
                 <th className="p-4">Categoría</th>
                 <th className="p-4 text-right">Impuesto</th>
                 <th className="p-4 text-right">Cantidad</th>
-                <th className="p-4 text-right">Monto</th>
+                <th className="p-4 text-right">Importe</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -643,28 +634,28 @@ class CotizacionDetalle extends CustomComponent {
         <div className="mb-6 flex flex-wrap gap-3">
           <button
             className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-            onClick={this.handlePrintInvoices.bind(this, 'A4')}
+            onClick={this.handlePrintPdf.bind(this, 'document', "A4")}
           >
             <i className="fa fa-print"></i> A4
           </button>
 
           <button
             className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-            onClick={this.handlePrintInvoices.bind(this, '80mm')}
+            onClick={this.handlePrintPdf.bind(this, 'document', '80mm')}
           >
             <i className="fa fa-print"></i> 80MM
           </button>
 
           <button
             className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-            onClick={this.handlePrintInvoices.bind(this, '58mm')}
+            onClick={this.handlePrintPdf.bind(this, 'document', '58mm')}
           >
             <i className="fa fa-print"></i> 58MM
           </button>
 
           <button
             className="px-4 py-2 bg-white border border-gray-300 text-sm font-medium rounded-lg text-gray-700 hover:bg-gray-50 flex items-center gap-2"
-            onClick={this.handlePrintList.bind(this, 'A4')}
+            onClick={this.handlePrintPdf.bind(this, 'preview', 'A4')}
           >
             <i className="fa fa-print"></i> Lista
           </button>
@@ -711,7 +702,7 @@ CotizacionDetalle.propTypes = {
       email: PropTypes.string,
     }),
   }),
-  sendWhatsAppAsync: PropTypes.func,
+  whatsAppAsync: PropTypes.func,
 };
 
 const mapStateToProps = (state) => {
@@ -722,7 +713,7 @@ const mapStateToProps = (state) => {
 };
 
 const mapDispatchToProps = {
-  sendWhatsAppAsync
+  whatsAppAsync
 };
 
 const ConnectedCotizacionDetalle = connect(

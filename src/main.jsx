@@ -14,6 +14,8 @@ import './resource/js/bootstrap.js';
 import '../node_modules/bootstrap-icons/font/bootstrap-icons.css';
 import './network/rest/principal.network.js';
 import AlertKit from 'alert-kit';
+import { PrinterProvider } from '@/providers/PrinterProvider';
+import { ScaleProvider } from '@/providers/ScaleProvider';
 
 AlertKit.setGlobalDefaults({
   headerTitle: 'SysSoft Integra',
@@ -38,7 +40,11 @@ const root = ReactDOM.createRoot(container);
 root.render(
   // <React.StrictMode>
   <Provider store={store}>
-    <App />
+    <PrinterProvider>
+      <ScaleProvider>
+        <App />
+      </ScaleProvider>
+    </PrinterProvider>
   </Provider>,
   // </React.StrictMode>
 );

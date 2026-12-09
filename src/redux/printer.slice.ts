@@ -1,64 +1,133 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import PrinterPlugin, { PrinterConfig } from '@/model/ts/plugins/printer-escpos';
 
 
-export const printAsync = createAsyncThunk('printer/print', async (printerConfig: PrinterConfig, { dispatch, rejectWithValue }) => {
-  try {
-    const result = await PrinterPlugin.printTicket(printerConfig);
+import { createAsyncThunk, createSlice, PayloadAction } from "@reduxjs/toolkit";
+import PrinterPlugin, {
+  PrinterInfo,
+  PrintCommand,
+  PrinterStatus,
+} from "@/model/class/plugin-printer-escpos";
 
-    if (!result.success) {
-      return rejectWithValue({ id: result.id, success: false, message: result.message ?? "Error desconocido" });
+interface PrintJob {
+  id: string;
+  status: PrinterStatus;
+  message: string;
+  timestamp: number;
+  completedAt?: number;
+}
+
+interface PrintPayload {
+  printerInfo: PrinterInfo;
+  prepareCommands: () => Promise<PrintCommand[]>;
+}
+
+interface PrintError {
+  id: string;
+  message: string;
+}
+
+export const printAsync = createAsyncThunk<
+  { id: string },
+  PrintPayload,
+  { rejectValue: PrintError }
+>(
+  "printer/print",
+  async ({ printerInfo, prepareCommands }, { requestId, rejectWithValue }) => {
+    try {
+      // Ejecuta el proceso que envía el componente.
+      const commands = await prepareCommands();
+
+      // Envía el trabajo a Rust.
+      await PrinterPlugin.printJob(
+        requestId,
+        printerInfo,
+        commands
+      );
+
+      return { id: requestId };
+    } catch (error) {
+      return rejectWithValue({
+        id: requestId,
+        message: (error as Error).message || "Error el enviar impresión.",
+      });
     }
-
-    return { id: result.id, success: true, message: result.message };
-  } catch (err) {
-    return rejectWithValue({ id: printerConfig.id, success: false, message: (err as Error).message });
   }
-});
+);
 
 const printerSlice = createSlice({
-  name: 'printer',
-  initialState: { jobs: [] as any[] },
+  name: "printer",
+
+  initialState: {
+    jobs: [] as PrintJob[],
+  },
+
   reducers: {
-    addJob: (state, action) => {
-      state.jobs.push({
-        id: action.payload.id,
-        status: 'queued',
-        message: action.payload.message,
-        timestamp: Date.now(),
-      });
+    updatePrinterJob: (
+      state,
+      action: PayloadAction<{
+        id: string;
+        status: PrinterStatus;
+        message: string;
+      }>
+    ) => {
+      const job = state.jobs.find(
+        item => item.id === action.payload.id
+      );
+
+      if (job) {
+        job.status = action.payload.status;
+        job.message = action.payload.message;
+
+        if (action.payload.status === "completed") {
+          job.completedAt = Date.now();
+        } else {
+          job.completedAt = undefined;
+        }
+      }
     },
-    removeJob: (state, action) => {
-      state.jobs = state.jobs.filter(job => job.id !== action.payload.id);
+
+    removePrinterJob: (state, action: PayloadAction<{ id: string }>) => {
+      state.jobs = state.jobs.filter(
+        job => job.id !== action.payload.id
+      );
     },
   },
+
   extraReducers: (builder) => {
     builder
       .addCase(printAsync.pending, (state, action) => {
-        const job = state.jobs.find(j => j.id === action.meta.arg.id);
-        if (job) job.status = "printing";
+
+        const jobId = action.meta.requestId;
+
+        state.jobs.push({
+          id: jobId,
+          status: "queued",
+          message: "Trabajo agregado a la cola",
+          timestamp: Date.now()
+        });
       })
       .addCase(printAsync.fulfilled, (state, action) => {
-        const { id, message } = action.payload as { id: number, message: string };
+        // Rust aceptó el trabajo.
+        // No significa que terminó de imprimir.
 
-        const job = state.jobs.find(j => j.id === id);
-        if (job) {
-          job.status = "success";
-          job.message = message;
-        };
+        console.log("fulfilled")
       })
+
       .addCase(printAsync.rejected, (state, action) => {
+        const job = state.jobs.find(
+          item => item.id === action.meta.requestId
+        );
 
-        const { id, message } = action.payload as { id: number, message: string };
-
-        const job = state.jobs.find(j => j.id === id);
         if (job) {
           job.status = "error";
-          job.message = message;
+          job.message =
+            action.payload?.message ||
+            action.error.message ||
+            "Error al preparar la impresión.";
         }
       });
-  }
+  },
 });
 
-export const { addJob, removeJob } = printerSlice.actions;
+export const { updatePrinterJob, removePrinterJob } = printerSlice.actions;
+
 export default printerSlice.reducer;

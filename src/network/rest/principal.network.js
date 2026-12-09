@@ -220,22 +220,22 @@ export async function getPreferidoPersona(params, signal) {
 }
 
 export function documentsPdfReportsPersonaCliente() {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/persona/cliente/documents/pdf/reports`;
 }
 
 export function documentsExcelPersonaCliente() {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/persona/cliente/documents/excel`;
 }
 
 export function documentsPdfReportsPersonaProveedor() {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/persona/proveedor/documents/pdf/reports`;
 }
 
 export function documentsExcelPersonaProveedor() {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/persona/proveedor/documents/excel`;
 }
 // ------------------------------------------------------------------------
@@ -346,18 +346,25 @@ export async function filtrarAlmacenProducto(params) {
   );
 }
 
-export async function obtenerListaPrecioProducto(params, signal) {
-  return await Resolve.create(
-    instancePrincipal.get('/api/producto/lista/precios', {
-      params: params,
+export async function getListPrecioProducto(idProducto, signal = null) {
+  return await Resolve.safe(
+    instancePrincipal.get(`/api/producto/list/precios/${idProducto}`, {
       signal: signal,
     }),
   );
 }
 
-export async function establecerPreferidoProducto(data) {
+export async function getListPresentacionProducto(idProducto, signal = null) {
+  return await Resolve.safe(
+    instancePrincipal.get(`/api/producto/list/presentaciones/${idProducto}`, {
+      signal: signal,
+    }),
+  );
+}
+
+export async function setPreferidoProducto(data) {
   return await Resolve.create(
-    instancePrincipal.put('/api/producto/establecer/preferido', data),
+    instancePrincipal.put('/api/producto/set/preferido', data),
   );
 }
 
@@ -378,16 +385,16 @@ export async function deleteProducto(params) {
 }
 
 export function documentsPdfReportsProducto() {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/producto/documents/pdf/reports`;
 }
 
 export function documentsExcelProducto() {
-  return `${import.meta.env.VITE_APP_BACK_END}/api/producto/documents/excel`;
+  return `${instancePrincipal.getUri()}/api/producto/documents/excel`;
 }
 
 export function documentsPdfCodbarProducto() {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/producto/documents/pdf/codbar`;
 }
 
@@ -449,7 +456,7 @@ export async function documentsPdfCatalogo(idCatalogo) {
     instancePrincipal.get(`/api/catalogo/documents/pdf/${idCatalogo}`),
   );
   // return `${
-  //   import.meta.env.VITE_APP_BACK_END
+  //   instancePrincipal.getUri()
   // }/api/catalogo/documents/pdf/${idCatalogo}`;
 }
 
@@ -605,25 +612,18 @@ export async function getDetailsShippingGuideVenta(idVenta, signal) {
   );
 }
 
-
-export function documentsPdfInvoicesVenta(idVenta, size, outputType = "pdf") {
-  return `${import.meta.env.VITE_APP_BACK_END
-    }/api/factura/pdf/document/${idVenta}/${size}/${outputType}`;
-}
-
 export function documentsPdfAccountReceivableVenta(idVenta, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
-    }/api/factura/pdf/account-receivable/${idVenta}/${size}`;
+  return `${instancePrincipal.getUri()}/api/factura/pdf/account-receivable/${idVenta}/${size}`;
 }
 
 export function documentsPdfReportsVenta(size, params = {}) {
   const query = new URLSearchParams(params).toString();
 
-  return `${import.meta.env.VITE_APP_BACK_END}/api/factura/pdf/list/${size}?${query}`;
+  return `${instancePrincipal.getUri()}/api/factura/pdf/list/${size}?${query}`;
 }
 
 export function documentsExcelVenta() {
-  return `${import.meta.env.VITE_APP_BACK_END}/api/factura/excel`;
+  return `${instancePrincipal.getUri()}/api/factura/excel`;
 }
 
 // ------------------------------------------------------------------------
@@ -655,7 +655,7 @@ export async function dashboardTransaccion(params, signal) {
 }
 
 export function documentsPdfReportsTransaccion(params) {
-  const baseUrl = `${import.meta.env.VITE_APP_BACK_END
+  const baseUrl = `${instancePrincipal.getUri()
     }/api/transaccion/documents/pdf/reports`;
 
   // Crear una instancia de URLSearchParams para manejar los parámetros
@@ -882,7 +882,7 @@ export async function cancelTraslado(params, signal) {
 }
 
 export function getPdfTraslado(idTraslado, size = "A4", outputType = "pdf") {
-  return `${import.meta.env.VITE_APP_BACK_END}/api/traslado/pdf/${idTraslado}/${size}`;
+  return `${instancePrincipal.getUri()}/api/traslado/pdf/${idTraslado}/${size}`;
 }
 
 export async function getShippingGuideTraslado(idTraslado, signal) {
@@ -1095,21 +1095,21 @@ export async function dashboardCompra(params, signal) {
 }
 
 export function documentsPdfInvoicesCompra(idCompra, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/compra/pdf/document/${idCompra}/${size}`;
 }
 
 export function documentsPdfAccountPayableCompra(idCompra, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/compra/pdf/account-payable/${idCompra}/${size}`;
 }
 
 export function documentsPdfReportsCompra() {
-  return `${import.meta.env.VITE_APP_BACK_END}/api/compra/pdf/reports`;
+  return `${instancePrincipal.getUri()}/api/compra/pdf/reports`;
 }
 
 export function documentsExcelCompra() {
-  return `${import.meta.env.VITE_APP_BACK_END}/api/compra/excel`;
+  return `${instancePrincipal.getUri()}/api/compra/excel`;
 }
 // ------------------------------------------------------------------------
 // FIN PARA COMPRA
@@ -1172,7 +1172,7 @@ export async function cancelGuiaRemision(params, signal) {
 }
 
 export function getPdfGuiaRemision(idGuiaRemision, size = "A4", outputType = "pdf") {
-  return `${import.meta.env.VITE_APP_BACK_END}/api/guiaremision/pdf/${idGuiaRemision}/${size}`;
+  return `${instancePrincipal.getUri()}/api/guiaremision/pdf/${idGuiaRemision}/${size}`;
 }
 
 // ------------------------------------------------------------------------
@@ -1245,15 +1245,11 @@ export async function anularCotizacion(params, signal) {
   );
 }
 
-export function documentsPdfInvoicesCotizacion(idCotizacion, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
-    }/api/cotizacion/pdf/document/${idCotizacion}/${size}`;
+export function getUrlPdfCotizacion(idCotizacion, type, size) {
+  return `${instancePrincipal.getUri()
+    }/api/cotizacion/pdf/${type}/${idCotizacion}/${size}`;
 }
 
-export function documentsPdfListsCotizacion(idCotizacion, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
-    }/api/cotizacion/pdf/preview/${idCotizacion}/${size}`;
-}
 // ------------------------------------------------------------------------
 // FIN PARA COTIZACION
 // ------------------------------------------------------------------------
@@ -1282,7 +1278,7 @@ export async function idOrdenCompra(params, signal) {
 }
 
 export async function detailOrdenCompra(params, signal) {
-  return await Resolve.create(
+  return await Resolve.safe(
     instancePrincipal.get('/api/ordencompra/detail', {
       params: params,
       signal: signal,
@@ -1324,15 +1320,10 @@ export async function cancelOrdenCompra(params, signal) {
   );
 }
 
-export function documentsPdfInvoicesOrdenCompra(idOrdenCompra, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
-    }/api/ordencompra/documents/pdf/invoices/${idOrdenCompra}/${size}`;
+export function getUrlPdfOrdenCompra(idOrdenCompra, type, size) {
+  return `${instancePrincipal.getUri()}/api/ordencompra/pdf/${type}/${idOrdenCompra}/${size}`;
 }
 
-export function documentsPdfListsOrdenCompra(idOrdenCompra, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
-    }/api/ordencompra/documents/pdf/lists/${idOrdenCompra}/${size}`;
-}
 // ------------------------------------------------------------------------
 // FIN PARA ORDEN DE COMPRA
 // ------------------------------------------------------------------------
@@ -1402,12 +1393,12 @@ export async function anularPedido(params, signal) {
 }
 
 export function documentsPdfInvoicesPedido(idOrdenCompra, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/pedido/pdf/document/${idOrdenCompra}/${size}`;
 }
 
 export function documentsPdfListsPedido(idOrdenCompra, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/pedido/pdf/preview/${idOrdenCompra}/${size}`;
 }
 // ------------------------------------------------------------------------
@@ -1455,7 +1446,7 @@ export async function cancelCobro(params, signal) {
 }
 
 export function documentsPdfInvoicesCobro(idCobro, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/cobro/documents/pdf/invoices/${idCobro}/${size}`;
 }
 
@@ -1504,7 +1495,7 @@ export async function cancelGasto(params, signal) {
 }
 
 export function documentsPdfInvoicesGasto(idGasto, size) {
-  return `${import.meta.env.VITE_APP_BACK_END
+  return `${instancePrincipal.getUri()
     }/api/gasto/documents/pdf/invoices/${idGasto}/${size}`;
 }
 // ------------------------------------------------------------------------
@@ -2345,9 +2336,9 @@ export async function removeUsuario(params, signal) {
   );
 }
 
-export async function loginApi(data, signal = null) {
-  return await Resolve.create(
-    instancePrincipal.post('/api/usuario/login', data, {
+export async function loginApi(body, signal = null) {
+  return await Resolve.safe(
+    instancePrincipal.post('/api/usuario/login', body, {
       signal: signal,
     }),
   );
@@ -2490,17 +2481,14 @@ export async function cdrCpeSunat(
   );
 }
 
-export async function enviarEmail(idComprobante, tipo) {
-  return await Resolve.create(
-    instancePrincipal.get(`/api/sunat/email/${idComprobante}/${tipo}`),
+export async function sendEmailSunat(body) {
+  return await Resolve.safe(
+    instancePrincipal.post(`/api/sunat/email`, body),
   );
 }
 
-export function obtenerXmlSunat(idComprobante) {
-  return {
-    method: 'GET',
-    url: `/api/sunat/xml/${idComprobante}`,
-  }
+export function getXmlSunat(idComprobante) {
+  return `${instancePrincipal.getUri()}/api/sunat/xml/${idComprobante}`;
 }
 
 export async function dashboardSunat(params, signal) {
@@ -2524,28 +2512,18 @@ export async function dashboardSunat(params, signal) {
 
 export async function obtenerPreVentaPdf(data, tipo, signal) {
   return await Resolve.create(
-    instancePrincipal.post(
-      `/api/reporte/facturacion/venta/pre/pdf/${tipo}`,
-      data,
-      {
-        responseType: 'blob',
-        signal: signal,
-      },
-    ),
-  );
+    instancePrincipal.post(`/api/reporte/facturacion/venta/pre/pdf/${tipo}`, data, {
+      responseType: 'blob',
+      signal: signal,
+    }));
 }
 
 export async function obtenerPreCotizacionPdf(data, tipo, signal) {
   return await Resolve.create(
-    instancePrincipal.post(
-      `/api/reporte/facturacion/cotizacion/pre/pdf/${tipo}`,
-      data,
-      {
-        responseType: 'blob',
-        signal: signal,
-      },
-    ),
-  );
+    instancePrincipal.post(`/api/reporte/facturacion/cotizacion/pre/pdf/${tipo}`, data, {
+      responseType: 'blob',
+      signal: signal,
+    }));
 }
 
 // ------------------------------------------------------------------------

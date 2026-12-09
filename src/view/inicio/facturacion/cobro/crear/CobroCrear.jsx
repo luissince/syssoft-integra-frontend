@@ -100,9 +100,6 @@ class CobroCrear extends CustomComponent {
     this.refPersona = React.createRef();
     this.refValuePersona = React.createRef();
 
-    // Referencia para el modal impresión
-    this.refModalImpresion = React.createRef();
-
     //Anular las peticiones
     this.abortController = new AbortController();
   }
@@ -547,10 +544,10 @@ class CobroCrear extends CustomComponent {
         />
 
         <ModalImpresion
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
           clear={this.clearView}
-          handleClose={this.handleCloseImpresion}
+          
+          handleClose={this.handleCloseImpresion}          
           handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
           handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}
           handlePrinter58MM={this.handlePrinterImpresion.bind(this, '58mm')}
@@ -576,7 +573,6 @@ class CobroCrear extends CustomComponent {
             handleFilter={this.handleFilterConcepto}
             handleSelectItem={this.handleSelectItemConcepto}
             renderItem={(value) => <>{value.nombre}</>}
-            renderIconLeft={<i className="bi bi-list-ul"></i>}
             classNameContainer="relative group"
           />
 
@@ -585,7 +581,6 @@ class CobroCrear extends CustomComponent {
             <Select
               group={true}
               label="Tipo de Moneda:"
-              iconLeft={<i className="bi bi-cash"></i>}
               ref={this.refMoneda}
               value={this.state.idMoneda}
               onChange={this.handleSelectMoneda}
@@ -602,9 +597,7 @@ class CobroCrear extends CustomComponent {
           {/* Monto */}
           <div>
             <Input
-              group={true}
               label="Monto:"
-              iconLeft={<i className="bi bi-cash-coin"></i>}
               ref={this.refMonto}
               value={this.state.monto}
               onChange={this.handleInputMonto}
@@ -626,7 +619,6 @@ class CobroCrear extends CustomComponent {
             renderItem={(value) => (
               <>{value.documento + ' - ' + value.informacion}</>
             )}
-            renderIconLeft={<i className="bi bi-person-circle"></i>}
             classNameContainer="relative group"
           />
 
@@ -635,7 +627,6 @@ class CobroCrear extends CustomComponent {
             <Select
               group={true}
               label="Comprobante:"
-              iconLeft={<i className="bi bi-receipt"></i>}
               ref={this.refComprobante}
               value={this.state.idComprobante}
               onChange={this.handleSelectComprobante}
@@ -654,7 +645,6 @@ class CobroCrear extends CustomComponent {
             <TextArea
               group={true}
               label="Observación:"
-              iconLeft={<i className="bi bi-chat-dots-fill"></i>}
               value={this.state.observacion}
               onChange={this.handleInputObservacion}
               placeholder="Ingrese alguna observación"
@@ -666,7 +656,6 @@ class CobroCrear extends CustomComponent {
             <TextArea
               group={true}
               label="Nota (Visible en los reportes):"
-              iconLeft={<i className="bi bi-card-text"></i>}
               value={this.state.nota}
               onChange={this.handleInputNota}
               placeholder="Ingrese alguna nota"

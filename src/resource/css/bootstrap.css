@@ -566,7 +566,7 @@ header.app-header {
   display: -ms-flexbox;
   display: flex;
   /* background-color: var(--principal); */
-  padding-right: 15px;
+  /* padding-right: 15px; */
   box-shadow: rgb(64 64 64 / 40%) 0px 1px 10px -5px;
   position: fixed;
   z-index: 999;
@@ -618,6 +618,7 @@ header.app-header .app-sidebar__toggle:hover {
 }
 
 header.app-header .app-nav {
+  flex: 1;
   display: -webkit-box;
   display: -ms-flexbox;
   display: flex;
@@ -625,7 +626,6 @@ header.app-header .app-nav {
   -webkit-box-pack: end;
   -ms-flex-pack: end;
   justify-content: flex-end;
-  width: 100%;
 }
 
 header.app-header .app-nav .app-nav__item {
@@ -10009,32 +10009,6 @@ button.bg-dark:focus {
   right: 0;
   left: 0;
   z-index: 1030;
-}
-
-.fixed-bottom {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 1030;
-}
-
-.absolute-all {
-  position: absolute !important;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 99;
-}
-
-.fixed-all {
-  position: fixed !important;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 99;
 }
 
 .top-0 {

@@ -21,7 +21,7 @@ import Image from '../../../../../components/Image';
 import { images } from '../../../../../helper';
 import { cn } from '@/lib/utils';
 import { alertKit } from 'alert-kit';
-import { sendWhatsAppAsync } from '@/redux/whatsapp.slice';
+import { whatsAppAsync } from '@/redux/whatsappSlice';
 import { CircleCheck, CircleX } from 'lucide-react';
 import React from 'react';
 
@@ -196,7 +196,7 @@ class GuiaRemisionDetalle extends CustomComponent {
       payload.caption = params.message;
     }
 
-    this.props.sendWhatsAppAsync(payload);
+    this.props.whatsAppAsync(payload);
 
     await callback?.();
   };
@@ -474,7 +474,7 @@ GuiaRemisionDetalle.propTypes = {
       razonSocial: PropTypes.string,
     }),
   }),
-  sendWhatsAppAsync: PropTypes.func,
+  whatsAppAsync: PropTypes.func,
 };
 
 
@@ -486,7 +486,7 @@ const mapStateToProps = (state) => {
 };
 
 const mapDispatchToProps = {
-  sendWhatsAppAsync
+  whatsAppAsync
 };
 
 const ConnectedGuiaRemisionDetalle = connect(

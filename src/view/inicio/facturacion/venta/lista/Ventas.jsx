@@ -29,10 +29,7 @@ import Title from '../../../../../components/Title';
 import { SpinnerView } from '../../../../../components/Spinner';
 import { VENTA } from '../../../../../model/types/tipo-comprobante';
 import ModalElegirInterfaz from './component/ModalElejirInterfaz';
-import {
-  setListaVentaData,
-  setListaVentaPaginacion,
-} from '../../../../../redux/predeterminadoSlice';
+
 import Search from '../../../../../components/Search';
 import {
   ACTIVAR_VISTA_ANTIGUA,
@@ -43,11 +40,11 @@ import {
   VISUALIZAR_DETALLE,
 } from '../../../../../model/types/menu';
 import { alertKit } from 'alert-kit';
-import { Capacitor } from '@capacitor/core';
 import { cn } from '@/lib/utils';
 import { MOTIVO_TRASLADO } from '@/model/types/motivo-traslado';
 import { Check, ChevronDown, ChevronUp, Eye, Trash, Truck } from 'lucide-react';
 import { MdOutlineClosedCaptionDisabled } from 'react-icons/md';
+import { setListaVentaData, setListaVentaPaginacion } from '@/redux/ventasSlice';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -455,11 +452,6 @@ class Ventas extends CustomComponent {
         title: 'Venta',
         message: 'No tiene privilegios para crear ventas',
       });
-      return;
-    }
-
-    if (Capacitor.isNativePlatform()) {
-      this.props.history.push(`${this.props.location.pathname}/crear`);
       return;
     }
 
@@ -950,7 +942,7 @@ Ventas.propTypes = {
       idSucursal: PropTypes.string.isRequired,
     }).isRequired,
   }).isRequired,
-  ventaLista: PropTypes.shape({
+  ventas: PropTypes.shape({
     data: PropTypes.object,
     paginacion: PropTypes.object,
   }),
@@ -963,7 +955,7 @@ Ventas.propTypes = {
 const mapStateToProps = (state) => {
   return {
     token: state.principal,
-    ventaLista: state.predeterminado.ventaLista,
+    ventaLista: state.ventas.lista,
   };
 };
 

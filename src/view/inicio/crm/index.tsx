@@ -8,13 +8,15 @@ import ConsultaAgregar from './consulta/formulario/crear/ConsultaAgregar';
 import ConsultaEditar from './consulta/formulario/editar/ConsultaEditar';
 
 import WebCrm from './web/index';
+import WhatsApp from './whatsapp';
 
 export {
   Consultas,
   ConsultaDetalle,
   ConsultaAgregar,
   ConsultaEditar,
-  WebCrm
+  WebCrm,
+  WhatsApp,
 };
 
 const Crm = () => {
@@ -61,6 +63,13 @@ const CrmRoutes = () => {
         exact
         render={(props) => <ConsultaDetalle {...props} />}
       />
+
+      <Route
+        path={`${match.path}/whatsapp`}
+        exact
+      >
+        <WhatsApp />
+      </Route>
 
       {/* <Route
         path={`${match.path}/consulta/editar`}

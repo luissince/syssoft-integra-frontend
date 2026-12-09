@@ -100,9 +100,9 @@ const Title = ({ title, subTitle, icon, handleGoBack }: Props) => {
         {/* Título principal */}
         <h5>{title}</h5>
         {/* Renderiza el subtítulo y el icono si se proporciona */}
-        <small className="text-gray-500">
-          {subTitle} {icon}
-        </small>
+        <div className="flex items-center gap-3">
+          <small className="text-gray-500">{subTitle}</small> {icon}
+        </div>
       </div>
     </div>
   );

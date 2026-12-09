@@ -13,7 +13,7 @@ import {
   comboImpuesto,
   comboMoneda,
   createCotizacion,
-  documentsPdfInvoicesCotizacion,
+  getUrlPdfCotizacion,
   filtrarAlmacenProducto,
   filtrarPersona,
   obtenerPreCotizacionPdf,
@@ -128,9 +128,6 @@ class CotizacionCrear extends CustomComponent {
 
     // Referencia para el modal producto
     this.refModalProducto = React.createRef();
-
-    // Referencia para el modal impresión
-    this.refModalImpresion = React.createRef();
 
     // Referencia para el modal pre impresión
     this.refModalPreImpresion = React.createRef();
@@ -766,7 +763,7 @@ class CotizacionCrear extends CustomComponent {
   };
 
   handlePrinterImpresion = (size) => {
-    const url = documentsPdfInvoicesCotizacion(this.state.idCotizacion, size);
+    const url = getUrlPdfCotizacion(this.state.idCotizacion, 'document', size);
 
     pdfVisualizer.printer({
       printable: url,
@@ -963,9 +960,9 @@ class CotizacionCrear extends CustomComponent {
         />
 
         <ModalImpresion
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
           clear={this.clearView}
+
           handleClose={this.handleCloseImpresion}
           handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
           handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}

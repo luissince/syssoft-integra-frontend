@@ -140,6 +140,8 @@ import Configuracion, {
   Atributos,
   AtributosAgregar,
   AtributosEditar,
+
+  Dispositivo
 } from './configuracion/index.jsx';
 
 import Reporte, {
@@ -172,7 +174,8 @@ import {
 import SuccessReponse from '../../model/class/response';
 import ErrorResponse from '../../model/class/error-response';
 import { CANCELED } from '../../model/types/types.js';
-import FileDownloader from '../../components/FileDownloader';
+import BackgroundJobs from '@/components/BackgroundJobs';
+
 import { images } from '../../helper/index';
 import { SpinnerView } from '../../components/Spinner';
 import { DashboardSkeleton } from '@/components/ui/skeleton';
@@ -1092,6 +1095,12 @@ class Inicio extends React.Component {
             exact={true}
             render={(props) => <AtributosEditar {...props} />}
           />
+          <Route
+            path={`${path}/configuracion/dispositivo`}
+            exact
+          >
+            <Dispositivo />
+          </Route>
 
           {/* 
           --------------------------------------------------------
@@ -1204,14 +1213,14 @@ class Inicio extends React.Component {
           ----------------------------------------------------------
           */}
 
-         <Route path={`${path}/crm`}>
+          <Route path={`${path}/crm`}>
             <CrmRoutes />
           </Route>
 
           <Route component={NotFoundMain} />
         </Switch>
         {/* <NotificationContainer /> */}
-        <FileDownloader />
+        <BackgroundJobs />
       </div>
     );
   }

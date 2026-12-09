@@ -27,7 +27,7 @@ import { ESTADO_PEDIDO, pedidoEstadoMap } from '@/model/types/pedido';
 import { TIPO_PEDIDO_ENTREGA_PROGRAMADA, TIPO_PEDIDO_ENVIO_DOMICILIO, TIPO_PEDIDO_ENVIO_POR_AGENCIA, TIPO_PEDIDO_RECOJO_LOCAL } from '@/model/types/tipo-pedido';
 import { ModalSendWhatsApp } from '@/components/MultiModal';
 import { connect } from 'react-redux';
-import { sendWhatsAppAsync } from '@/redux/whatsapp.slice';
+import { whatsAppAsync } from '@/redux/whatsappSlice';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -211,7 +211,7 @@ class PedidoDetalle extends CustomComponent {
       payload.caption = params.message;
     }
 
-    this.props.sendWhatsAppAsync(payload);
+    this.props.whatsAppAsync(payload);
 
     await callback?.();
   };
@@ -628,7 +628,7 @@ PedidoDetalle.propTypes = {
   location: PropTypes.shape({
     search: PropTypes.string,
   }),
-  sendWhatsAppAsync: PropTypes.func,
+  whatsAppAsync: PropTypes.func,
 };
 
 const mapStateToProps = (state) => {
@@ -639,7 +639,7 @@ const mapStateToProps = (state) => {
 };
 
 const mapDispatchToProps = {
-  sendWhatsAppAsync
+  whatsAppAsync
 };
 
 const ConnectedPedidoDetalle = connect(

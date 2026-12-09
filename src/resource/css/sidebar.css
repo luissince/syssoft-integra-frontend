@@ -14,7 +14,7 @@ a:focus {
   background: #111827;
   color: #9ca3af;
   transition: all 0.3s;
-  z-index: 1000;
+  z-index: 500;
   margin-top: 60px;
 }
 

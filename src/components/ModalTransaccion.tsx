@@ -222,7 +222,9 @@ class ModalTransaccion extends CustomComponent<ModalTransaccionProps, ModalTrans
     const item = {
       idBanco: metodo.idBanco,
       nombre: metodo.nombre,
-      monto: '',
+      monto: metodo.vuelto === 0 && this.state.bancosAgregados.length === 0
+        ? String(this.state.importeTotal)
+        : '',
       vuelto: metodo.vuelto,
       observacion: '',
     };
@@ -265,8 +267,13 @@ class ModalTransaccion extends CustomComponent<ModalTransaccionProps, ModalTrans
   handleProcessContado = async () => {
     const { idFormaPago, bancosAgregados, importeTotal, nota } = this.state;
 
-    let metodoPagosLista = bancosAgregados.map((item) => ({ ...item }));
-
+    let metodoPagosLista = bancosAgregados.map((item) => ({
+      ...item,
+      monto:
+        item.vuelto === 0 && bancosAgregados.length === 1
+          ? Number(importeTotal)
+          : item.monto,
+    }));
     if (isEmpty(metodoPagosLista)) {
       alertKit.warning({
         title: this.state.tipo,
@@ -475,7 +482,6 @@ class ModalTransaccion extends CustomComponent<ModalTransaccionProps, ModalTrans
     }
   };
 
-
   render() {
     const {
       isOpen,
@@ -557,6 +563,7 @@ class ModalTransaccion extends CustomComponent<ModalTransaccionProps, ModalTrans
               etapa === '1' && (
                 <div className="flex flex-col md:flex-row gap-3">
                   <ButtonTipoPago
+                    arrowNavigation
                     ref={this.refButtonContado}
                     title={"Pago al contado"}
                     disabled={disabledContado}
@@ -569,6 +576,7 @@ class ModalTransaccion extends CustomComponent<ModalTransaccionProps, ModalTrans
                   </ButtonTipoPago>
 
                   <ButtonTipoPago
+                    arrowNavigation
                     title="Pago al credito"
                     disabled={disabledCredito}
                     onClick={() => this.handleSelectFormaTransaccion(FORMA_PAGO_CREDITO)}
@@ -596,6 +604,7 @@ class ModalTransaccion extends CustomComponent<ModalTransaccionProps, ModalTrans
                       handleAddBancosAgregados={this.handleAddBancosAgregados}
                       bancos={bancos}
                       generarVuelto={this.generarVuelto}
+                      importeTotal={importeTotal}
                     />
                   )}
 
@@ -663,6 +672,7 @@ const ButtonTipoPago = React.forwardRef<
     disabled: boolean;
     onClick: () => void;
     children: React.ReactNode;
+    arrowNavigation?: boolean;
   }
 >(
   (
@@ -672,6 +682,7 @@ const ButtonTipoPago = React.forwardRef<
       disabled,
       onClick,
       children,
+      arrowNavigation,
     },
     ref
   ) => {
@@ -685,6 +696,7 @@ const ButtonTipoPago = React.forwardRef<
         title={title}
         disabled={disabled}
         onClick={onClick}
+        arrowNavigation={arrowNavigation}
       >
         {children}
       </Button>
@@ -702,6 +714,7 @@ const ContadoView = ({
 
   bancos,
   generarVuelto,
+  importeTotal,
 }) => {
 
   return (
@@ -734,16 +747,23 @@ const ContadoView = ({
         <div className="w-full flex flex-col gap-3" ref={refMetodoPagoContenedor}>
           <h6>Métodos de Transacción Aplicados</h6>
 
-          {bancosAgregados.map((item, index) => (
-            <MetodoPago
-              key={index}
-              idBanco={item.idBanco}
-              name={item.nombre}
-              monto={item.monto}
-              handleInputMontoBancosAgregados={handleInputMontoBancosAgregados}
-              handleRemoveItemBancosAgregados={handleRemoveItemBancosAgregados}
-            />
-          ))}
+          {bancosAgregados.map((banco, index) => {
+            const monto =
+              banco.vuelto === 0 && bancosAgregados.length === 1
+                ? Number(importeTotal)
+                : banco.monto;
+
+            return (
+              <MetodoPago
+                key={banco.idBanco}
+                idBanco={banco.idBanco}
+                name={banco.nombre}
+                monto={monto}
+                handleInputMontoBancosAgregados={handleInputMontoBancosAgregados}
+                handleRemoveItemBancosAgregados={handleRemoveItemBancosAgregados}
+              />
+            );
+          })}
         </div>
       </div>
 

@@ -58,10 +58,33 @@ export default {
            Estados
            -------------------------------- */
 
-        info: "var(--info)",
-        success: "var(--success)",
-        warning: "var(--warning)",
-        error: "var(--error)",
+        success: {
+          DEFAULT: "var(--success)",
+          foreground: "var(--success-foreground)",
+          muted: "var(--success-muted)",
+          border: "var(--success-border)",
+        },
+
+        warning: {
+          DEFAULT: "var(--warning)",
+          foreground: "var(--warning-foreground)",
+          muted: "var(--warning-muted)",
+          border: "var(--warning-border)",
+        },
+
+        info: {
+          DEFAULT: "var(--info)",
+          foreground: "var(--info-foreground)",
+          muted: "var(--info-muted)",
+          border: "var(--info-border)",
+        },
+
+        error: {
+          DEFAULT: "var(--error)",
+          foreground: "var(--error-foreground)",
+          muted: "var(--error-muted)",
+          border: "var(--error-border)",
+        },
 
         /* --------------------------------
            Secondary
