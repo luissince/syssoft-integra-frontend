@@ -12,7 +12,7 @@ import {
   comboImpuesto,
   comboMoneda,
   createOrdenCompra,
-  documentsPdfInvoicesOrdenCompra,
+  getUrlPdfOrdenCompra,
   filtrarAlmacenProducto,
   filtrarPersona,
 } from '../../../../../../network/rest/principal.network';
@@ -125,9 +125,6 @@ class OrdenCompraCrear extends CustomComponent {
 
     // Referencia para el modal producto
     this.refModalProducto = React.createRef();
-
-    // Referencia para el modal impresión
-    this.refModalImpresion = React.createRef();
 
     //Anular las peticiones
     this.abortController = new AbortController();
@@ -757,9 +754,10 @@ class OrdenCompraCrear extends CustomComponent {
     this.setState({ isOpenImpresion: true, idOrdenCompra: idOrdenCompra });
   };
 
-  handlePrinterImpresion = (size) => {
-    const url = documentsPdfInvoicesOrdenCompra(
+  handlePrinterImpresion = (type, size) => {
+    const url = getUrlPdfOrdenCompra(
       this.state.idOrdenCompra,
+      type,
       size,
     );
 
@@ -828,13 +826,13 @@ class OrdenCompraCrear extends CustomComponent {
         />
 
         <ModalImpresion
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
           clear={this.clearView}
+
           handleClose={this.handleCloseImpresion}
-          handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
-          handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}
-          handlePrinter58MM={this.handlePrinterImpresion.bind(this, '58mm')}
+          handlePrinterA4={this.handlePrinterImpresion.bind(this, 'document', 'A4')}
+          handlePrinter80MM={this.handlePrinterImpresion.bind(this, 'document', '80mm')}
+          handlePrinter58MM={this.handlePrinterImpresion.bind(this, 'document', '58mm')}
         />
 
         <SidebarConfiguration

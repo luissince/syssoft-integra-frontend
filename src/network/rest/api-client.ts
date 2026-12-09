@@ -1,13 +1,16 @@
 import ErrorResponse from '@/model/class/error-response';
 import Resolve, { ResolveResponse } from '@/model/class/resolve';
 import SuccessResponse from '@/model/class/response';
-import AlmacenInterface from '@/model/ts/interface/AlmacenInterface';
+import AlmacenInterface from '@/model/ts/interface/almacen.interface';
 import SucursalInterface from '@/model/ts/interface/sucursal.interface';
 import DashboardInterface from '@/model/ts/interface/dashboard.interface';
 import axios, { AxiosRequestConfig } from 'axios';
 import WebInterface from '@/model/ts/interface/web.interface';
 import { DniInterface, RucInterface } from '@/model/ts/interface/dniruc.interface';
 import PlazoInterface from '@/model/ts/interface/plazo.interface';
+import DispositivoInterface from '@/model/ts/interface/dispositivo.interface';
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { currentDate, currentTime } from '@/helper/utils.helper';
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_APP_BACK_END,
@@ -173,7 +176,55 @@ export async function comboPlazo(signal: AbortSignal): Promise<ResolveResponse<P
 |--------------------------------------------------------------------------
 */
 
-export async function sendTextWhatsapp(body: { to: string, message: string }, signal = null): Promise<ResolveResponse<string>> {
+export async function createSessionWhatsApp(signal = null): Promise<ResolveResponse<string>> {
+  return await Resolve.safe(
+    apiClient.post("/api/ycloud/sessions", {
+      signal
+    }),
+  );
+}
+
+export async function deleteSessionWhatsApp(signal = null): Promise<ResolveResponse<string>> {
+  return await Resolve.safe(
+    apiClient.delete("/api/ycloud/sessions", {
+      signal
+    }),
+  );
+}
+
+export async function getQrWhatsApp(signal = null): Promise<ResolveResponse<any>> {
+  return await Resolve.safe(
+    apiClient.get("/api/ycloud/qr", {
+      signal
+    }),
+  );
+}
+
+export async function statusWhatsApp(signal = null): Promise<ResolveResponse<any>> {
+  return await Resolve.safe(
+    apiClient.get("/api/ycloud/status", {
+      signal
+    }),
+  );
+}
+
+export async function restartWhatsApp(signal = null): Promise<ResolveResponse<any>> {
+  return await Resolve.safe(
+    apiClient.post("/api/ycloud/restart", {
+      signal
+    }),
+  );
+}
+
+export async function logoutWhatsApp(signal = null): Promise<ResolveResponse<any>> {
+  return await Resolve.safe(
+    apiClient.post("/api/ycloud/logout", {
+      signal
+    }),
+  );
+}
+
+export async function sendTextWhatsApp(body: { to: string, message: string }, signal = null): Promise<ResolveResponse<string>> {
   return await Resolve.safe(
     apiClient.post("/api/ycloud/text", body, {
       signal
@@ -181,10 +232,160 @@ export async function sendTextWhatsapp(body: { to: string, message: string }, si
   );
 }
 
-export async function sendDocumentWhatsapp(body: { to: string, url: string, filename: string, caption: string }, signal = null): Promise<ResolveResponse<string>> {
+export async function sendDocumentWhatsApp(body: { to: string, url: string, filename: string, caption: string }, signal = null): Promise<ResolveResponse<string>> {
   return await Resolve.safe(
     apiClient.post("/api/ycloud/document", body, {
       signal
     }),
   );
+}
+
+/*
+|--------------------------------------------------------------------------
+| ENDPOINTS DE VENTA
+|--------------------------------------------------------------------------
+*/
+
+type DocumentParams = {
+  idVenta: string;
+  size: "A4" | "80mm" | "58mm";
+  outputType?: "pdf" | "jpeg" | "png";
+  params?: Record<string, string>;
+};
+
+function pdfVentaUrl({
+  idVenta,
+  size,
+  outputType = "pdf",
+}: DocumentParams) {
+  const url = `/api/factura/pdf/document/${idVenta}/${size}/${outputType}`;
+
+  return `${apiClient.getUri()}${url}`;
+}
+
+// Siempre devuelve una URL
+export function getUrlPdfVenta(options: DocumentParams) {
+  return pdfVentaUrl(options);
+}
+
+// Siempre devuelve el documento
+export async function getBlobPdfVenta({
+  params = {},
+  ...options
+}: DocumentParams) {
+  const url = pdfVentaUrl(options);
+
+  return await Resolve.safe(
+    apiClient.get(url, {
+      params,
+      responseType: "arraybuffer",
+    })
+  );
+}
+
+/*
+|--------------------------------------------------------------------------
+| ENDPOINTS DE DISPOTIVO
+|--------------------------------------------------------------------------
+*/
+
+export async function getDispositivoByTipo(idTipoDispositivo: number, signal: AbortSignal = null) {
+  // Aplicación web: continúa utilizando Express y MySQL.
+  if (!isTauri()) {
+    return await Resolve.safe<DispositivoInterface>(
+      apiClient.get(`/api/dispositivo/${idTipoDispositivo}`, {
+        signal
+      }),
+    );
+  }
+
+  // Aplicación Tauri: consulta SQLite local.
+  try {
+    const result = await invoke<{ rows: DispositivoInterface[], rowsAffected: number }>("sqlite_execute_raw", {
+      sql: `
+      SELECT
+            id AS idDispositivo,
+            id_tipo_dispositivo AS idTipoDispositivo,
+            nombre,
+            configuracion,
+            estado
+        FROM 
+          dispositivo
+        WHERE 
+          id_tipo_dispositivo = ?
+        LIMIT 
+          1`,
+      params: [idTipoDispositivo]
+    });
+
+    return {
+      success: true,
+      data: result.rows[0] ?? null,
+      status: 200
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      type: "LOCAL_ERROR",
+      message: String(error),
+      status: 500
+    };
+  }
+}
+
+export async function saveDispostivo(body: DispositivoInterface, signal: AbortSignal = null): Promise<ResolveResponse<string>> {
+  // Aplicación web: continúa utilizando Express y MySQL.
+  if (!isTauri()) {
+    return await Resolve.safe(
+      apiClient.post('/api/dispositivo/', body, {
+        signal
+      }),
+    );
+  }
+
+  // Aplicación Tauri: consulta SQLite local.
+  try {
+    const result = await invoke<any>("sqlite_execute_raw", {
+      sql: `
+        INSERT INTO dispositivo (
+            id_tipo_dispositivo,
+            nombre,
+            configuracion,
+            estado,
+            fecha,
+            hora
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id_tipo_dispositivo)
+        DO UPDATE SET
+            nombre = excluded.nombre,
+            configuracion = excluded.configuracion,
+            estado = excluded.estado,
+            fecha = excluded.fecha,
+            hora = excluded.hora
+    `,
+      params: [
+        body.idTipoDispositivo,
+        body.nombre,
+        body.configuracion,
+        body.estado ?? 1,
+        currentDate(),
+        currentTime()
+      ]
+    });
+
+    return {
+      success: true,
+      data: "Configuración guardada correctamente",
+      status: 200
+    };
+  } catch (error) {
+    return {
+      success: false,
+      type: "LOCAL_ERROR",
+      message: String(error),
+      status: 500
+    };
+  }
 }

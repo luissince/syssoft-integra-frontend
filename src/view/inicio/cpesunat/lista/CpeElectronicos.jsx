@@ -21,11 +21,10 @@ import {
   comboComprobante,
   comboSucursal,
   getPdfGuiaRemision,
-  documentsPdfInvoicesVenta,
   facturarCpeSunat,
   guiaRemisionCpeSunat,
   listCpeSunat,
-  obtenerXmlSunat,
+  getXmlSunat,
 } from '../../../../network/rest/principal.network';
 import { CANCELED } from '../../../../model/types/types';
 import CustomComponent from '@/components/CustomComponent';
@@ -50,7 +49,9 @@ import { alertKit } from 'alert-kit';
 import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { DatePicker } from '@/components/DatePicker';
-import { emailAsync } from '@/redux/email.slice';
+import { emailAsync } from '@/redux/emailSlice';
+import { getUrlPdfVenta } from '@/network/rest/api-client';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -369,14 +370,14 @@ class CpeElectronicos extends CustomComponent {
     });
   };
 
-  handleSelectComprobante = (event) => {
-    this.setState({ idComprobante: event.target.value }, () => {
+  handleSelectComprobante = (value) => {
+    this.setState({ idComprobante: value }, () => {
       this.searchOpciones();
     });
   };
 
-  handleSelectEstado = (event) => {
-    this.setState({ estado: event.target.value }, () => {
+  handleSelectEstado = (value) => {
+    this.setState({ estado: value }, () => {
       this.searchOpciones();
     });
   };
@@ -389,7 +390,7 @@ class CpeElectronicos extends CustomComponent {
 
       const comprobantes = [...facturado, ...notaCredito, ...guiaRemision];
 
-      this.setState({ comprobantes });
+      this.setState({ idComprobante: '', comprobantes });
       this.loadInit();
     });
   };
@@ -619,8 +620,13 @@ class CpeElectronicos extends CustomComponent {
 
   handleOpenPrinter = async (idComprobante, tipo, size) => {
     let url = '';
+
     if (tipo === 'fac') {
-      url = documentsPdfInvoicesVenta(idComprobante, size);
+      url = getUrlPdfVenta({
+        idVenta: idComprobante,
+        size,
+      });
+
     } else {
       url = getPdfGuiaRemision(idComprobante, size);
     }
@@ -634,16 +640,16 @@ class CpeElectronicos extends CustomComponent {
   };
 
   handleDownloadXml = (idComprobante) => {
-    const id = guId();
-    const request = obtenerXmlSunat(idComprobante);
+    const url = getXmlSunat(idComprobante);
     this.props.downloadFileAsync({
-      id,
-      request,
+      payload: {
+        method: 'GET',
+        url,
+      },
     });
   };
 
   handleSendEmail = async (comprobante) => {
-
     const { documento } = this.props.empresa;
 
     if (isEmpty(comprobante.email)) {
@@ -654,86 +660,85 @@ class CpeElectronicos extends CustomComponent {
       return;
     }
 
-
     const html = `
-<div style="margin:0;padding:24px 12px;background-color:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#334155;">
-  <div style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+    <div style="margin:0;padding:24px 12px;background-color:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#334155;">
+      <div style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
 
-    <div style="padding:25px 30px;background-color:#1e293b;color:#ffffff;">
-      <h2 style="margin:0;font-size:21px;font-weight:600;">
-        Comprobante Electrónico
-      </h2>
-      <p style="margin:8px 0 0;font-size:12px;color:#cbd5e1;">
-        DOCUMENTO ELECTRÓNICO
-      </p>
-    </div>
+        <div style="padding:25px 30px;background-color:#1e293b;color:#ffffff;">
+          <h2 style="margin:0;font-size:21px;font-weight:600;">
+            Comprobante Electrónico
+          </h2>
+          <p style="margin:8px 0 0;font-size:12px;color:#cbd5e1;">
+            DOCUMENTO ELECTRÓNICO
+          </p>
+        </div>
 
-    <div style="padding:30px;">
-      <p style="margin:0 0 12px;font-size:15px;line-height:1.6;">
-        Estimado cliente <strong>${comprobante.informacion}</strong>,
-      </p>
+        <div style="padding:30px;">
+          <p style="margin:0 0 12px;font-size:15px;line-height:1.6;">
+            Estimado cliente <strong>${comprobante.informacion}</strong>,
+          </p>
 
-      <p style="margin:0 0 25px;font-size:14px;line-height:1.7;color:#64748b;">
-        Le hacemos llegar la información de su comprobante electrónico.
-        A continuación, encontrará los datos correspondientes:
-      </p>
+          <p style="margin:0 0 25px;font-size:14px;line-height:1.7;color:#64748b;">
+            Le hacemos llegar la información de su comprobante electrónico.
+            A continuación, encontrará los datos correspondientes:
+          </p>
 
-      <div style="padding:22px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+          <div style="padding:22px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
 
-        <p style="margin:0 0 8px;font-size:11px;font-weight:bold;color:#64748b;letter-spacing:1px;">
-          DETALLE DEL COMPROBANTE
-        </p>
+            <p style="margin:0 0 8px;font-size:11px;font-weight:bold;color:#64748b;letter-spacing:1px;">
+              DETALLE DEL COMPROBANTE
+            </p>
 
-        <h2 style="margin:0 0 20px;font-size:24px;color:#0f172a;">
-          ${comprobante.serie} - ${comprobante.numeracion}
-        </h2>
+            <h2 style="margin:0 0 20px;font-size:24px;color:#0f172a;">
+              ${comprobante.serie} - ${comprobante.numeracion}
+            </h2>
 
-        <div style="border-top:1px solid #e2e8f0;padding-top:18px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-            <tr>
-              <td width="50%" valign="top" style="padding:0 10px 18px 0;">
-                <p style="margin:0 0 5px;font-size:11px;color:#64748b;">RUC DEL EMISOR</p>
-                <p style="margin:0;font-size:14px;font-weight:bold;color:#334155;">${documento}</p>
-              </td>
-              <td width="50%" valign="top" style="padding:0 0 18px 10px;">
-                <p style="margin:0 0 5px;font-size:11px;color:#64748b;">TIPO DE COMPROBANTE</p>
-                <p style="margin:0;font-size:14px;font-weight:bold;color:#334155;">${comprobante.comprobante}</p>
-              </td>
-            </tr>
-            <tr>
-              <td width="50%" valign="top" style="padding:0 10px 0 0;">
-                <p style="margin:0 0 5px;font-size:11px;color:#64748b;">RUC / DNI DEL CLIENTE</p>
-                <p style="margin:0;font-size:14px;font-weight:bold;color:#334155;">${comprobante.documento}</p>
-              </td>
-              <td width="50%" valign="top" style="padding:0 0 0 10px;">
-                <p style="margin:0 0 5px;font-size:11px;color:#64748b;">FECHA DE EMISIÓN</p>
-                <p style="margin:0;font-size:14px;font-weight:bold;color:#334155;">${comprobante.fecha}</p>
-              </td>
-            </tr>
-          </table>
+            <div style="border-top:1px solid #e2e8f0;padding-top:18px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="50%" valign="top" style="padding:0 10px 18px 0;">
+                    <p style="margin:0 0 5px;font-size:11px;color:#64748b;">RUC DEL EMISOR</p>
+                    <p style="margin:0;font-size:14px;font-weight:bold;color:#334155;">${documento}</p>
+                  </td>
+                  <td width="50%" valign="top" style="padding:0 0 18px 10px;">
+                    <p style="margin:0 0 5px;font-size:11px;color:#64748b;">TIPO DE COMPROBANTE</p>
+                    <p style="margin:0;font-size:14px;font-weight:bold;color:#334155;">${comprobante.comprobante}</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td width="50%" valign="top" style="padding:0 10px 0 0;">
+                    <p style="margin:0 0 5px;font-size:11px;color:#64748b;">RUC / DNI DEL CLIENTE</p>
+                    <p style="margin:0;font-size:14px;font-weight:bold;color:#334155;">${comprobante.documento}</p>
+                  </td>
+                  <td width="50%" valign="top" style="padding:0 0 0 10px;">
+                    <p style="margin:0 0 5px;font-size:11px;color:#64748b;">FECHA DE EMISIÓN</p>
+                    <p style="margin:0;font-size:14px;font-weight:bold;color:#334155;">${comprobante.fecha}</p>
+                  </td>
+                </tr>
+              </table>
+            </div>
+
+          </div>
+
+          <p style="margin:25px 0;font-size:14px;line-height:1.7;color:#64748b;">
+            Los archivos PDF y XML del comprobante se encuentran adjuntos a este correo.
+          </p>
+
+          <p style="margin:0;font-size:14px;line-height:1.7;">
+            Saludos cordiales,<br/>
+            <strong>Equipo de Administración</strong>
+          </p>
+        </div>
+
+        <div style="padding:18px 30px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
+          <p style="margin:0;font-size:11px;color:#94a3b8;">
+            Correo electrónico automático · Comprobante Electrónico
+          </p>
         </div>
 
       </div>
-
-      <p style="margin:25px 0;font-size:14px;line-height:1.7;color:#64748b;">
-        Los archivos PDF y XML del comprobante se encuentran adjuntos a este correo.
-      </p>
-
-      <p style="margin:0;font-size:14px;line-height:1.7;">
-        Saludos cordiales,<br/>
-        <strong>Equipo de Administración</strong>
-      </p>
     </div>
-
-    <div style="padding:18px 30px;background-color:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;">
-      <p style="margin:0;font-size:11px;color:#94a3b8;">
-        Correo electrónico automático · Comprobante Electrónico
-      </p>
-    </div>
-
-  </div>
-</div>
-`;
+    `;
 
     const payload = {
       to: {
@@ -748,7 +753,10 @@ class CpeElectronicos extends CustomComponent {
             ? `VENTA ${comprobante.serie}-${comprobante.numeracion} - ${comprobante.informacion}.pdf`
             : `GUIA DE REMISIÓN ${comprobante.serie}-${comprobante.numeracion} - ${comprobante.informacion}.pdf`,
           href: comprobante.tipo === 'fac'
-            ? documentsPdfInvoicesVenta(comprobante.idComprobante, 'A4')
+            ? getUrlPdfVenta({
+              idVenta: comprobante.idComprobante,
+              size: 'A4'
+            })
             : getPdfGuiaRemision(comprobante.idComprobante, 'A4'),
           contentType: 'application/pdf',
         },
@@ -756,7 +764,7 @@ class CpeElectronicos extends CustomComponent {
           filename: comprobante.tipo === 'fac'
             ? `VENTA ${comprobante.serie}-${comprobante.numeracion} - ${comprobante.informacion}.xml`
             : `GUIA DE REMISIÓN ${comprobante.serie}-${comprobante.numeracion} - ${comprobante.informacion}.xml`,
-          href: obtenerXmlSunat(comprobante.idComprobante, false),
+          href: getXmlSunat(comprobante.idComprobante),
           contentType: 'application/xml',
         },
       ],
@@ -1131,28 +1139,57 @@ class CpeElectronicos extends CustomComponent {
               placeholder="Fecha Final"
             />
 
-            <select
+            <Select
               value={this.state.idComprobante}
-              onChange={this.handleSelectComprobante}
-              className="w-full px-4 py-2 h-10 border border-gray-300 text-sm rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              onValueChange={this.handleSelectComprobante}
             >
-              <option value="">TODOS</option>
-              {this.state.comprobantes.map((item, index) => (
-                <option key={index} value={item.idComprobante}>
-                  {item.nombre} - {item.serie}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue defaultValue="" placeholder="- COMPROBANTES -" />
+              </SelectTrigger>
 
-            <select
+              <SelectContent>
+                {this.state.comprobantes.map((item, index) => (
+                  <SelectItem
+                    key={index}
+                    value={String(item.idComprobante)}
+                  >
+                    {item.nombre} - {item.serie}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select
               value={this.state.estado}
-              onChange={this.handleSelectEstado}
-              className="w-full px-4 py-2 h-10 border border-gray-300 text-sm rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              onValueChange={this.handleSelectEstado}
             >
-              <option value="0">TODOS</option>
-              <option value="1">POR DECLARAR</option>
-              <option value="2">POR ANULAR</option>
-            </select>
+              <SelectTrigger>
+                <SelectValue defaultValue="0" placeholder="- ESTADOS -" />
+              </SelectTrigger>
+
+              <SelectContent>
+                <SelectItem
+                  key={"0"}
+                  value={String("0")}
+                >
+                  - ESTADOS -
+                </SelectItem>
+
+                <SelectItem
+                  key={"1"}
+                  value={String("1")}
+                >
+                  POR DECLARAR
+                </SelectItem>
+
+                <SelectItem
+                  key={"2"}
+                  value={String("2")}
+                >
+                  POR ANULAR
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
 

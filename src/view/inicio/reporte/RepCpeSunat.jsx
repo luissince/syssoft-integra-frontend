@@ -32,7 +32,6 @@ import {
   alertWarning,
   getCurrentMonth,
   getCurrentYear,
-  guId,
   months,
   formatCurrency,
   years,
@@ -103,7 +102,7 @@ class RepCpeSunat extends CustomComponent {
     await this.loadingInit();
   }
 
-  componentWillUnmount() {}
+  componentWillUnmount() { }
 
   /*
   |--------------------------------------------------------------------------
@@ -229,9 +228,14 @@ class RepCpeSunat extends CustomComponent {
   };
 
   handleDownloadExcel = async () => {
-    const id = guId();
     const url = documentsExcelCompra();
-    this.props.downloadFileAsync({ id, url });
+
+    this.props.downloadFileAsync({
+      payload: {
+        method: 'GET',
+        url,
+      },
+    });
   };
 
   /*

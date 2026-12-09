@@ -83,9 +83,6 @@ class CatalogoCrear extends CustomComponent {
     this.refProducto = React.createRef();
     this.refProductoValue = React.createRef();
 
-    // Referencia para el modal impresión
-    this.refModalImpresion = React.createRef();
-
     //Anular las peticiones
     this.abortController = new AbortController();
   }
@@ -402,9 +399,9 @@ class CatalogoCrear extends CustomComponent {
           message="Se guardó correctamente su catalogo"
           subTitle="Para imprimir el documento debe hacerlo en la sección de detalle."
           buttonTitle="Terminar proceso"
-          refModal={this.refModalImpresion}
           isOpen={this.state.isOpenImpresion}
           clear={this.clearView}
+          
           handleClose={this.handleCloseImpresion}
         />
 

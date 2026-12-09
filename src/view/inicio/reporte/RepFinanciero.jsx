@@ -45,7 +45,6 @@ import {
   formatTime,
   getPathNavigation,
   getStatePrivilegio,
-  guId,
   isEmpty,
   formatCurrency,
 } from '../../../helper/utils.helper';
@@ -141,7 +140,7 @@ class RepFinanciero extends CustomComponent {
     await this.loadingInit();
   }
 
-  componentWillUnmount() {}
+  componentWillUnmount() { }
 
   /*
   |--------------------------------------------------------------------------
@@ -315,9 +314,14 @@ class RepFinanciero extends CustomComponent {
   };
 
   handleDownloadExcel = async () => {
-    const id = guId();
     const url = documentsExcelCompra();
-    this.props.downloadFileAsync({ id, url });
+
+    this.props.downloadFileAsync({
+      payload: {
+        method: 'GET',
+        url,
+      },
+    });
   };
 
   /*

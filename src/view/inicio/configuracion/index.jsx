@@ -49,42 +49,57 @@ import Atributos from './atributo/Atributos.jsx';
 import AtributosAgregar from './atributo/AtributosAgregar.jsx';
 import AtributosEditar from './atributo/AtributosEditar.jsx';
 
+import Dispositivo from './dispositivo';
+
 export {
   Almacenes,
   AlmacenAgregar,
   AlmacenEditar,
+  
   Categorias,
   CategoriaAgregar,
   CategoriaEditar,
+
   Medidas,
   MedidaAgregar,
   MedidaEditar,
+
   Monedas,
   MonedaAgregar,
   MonedaEditar,
+
   Comprobantes,
   ComprobanteAgregar,
   ComprobanteEditar,
+
   Impuestos,
   ImpuestoAgregar,
   ImpuestoEditar,
+
   Vehiculos,
   VehiculoAgregar,
   VehiculoEditar,
+
   Empresa,
   EmpresaEditar,
+
   Sucursales,
   SucursalAgregar,
   SucursalEditar,
+
   Conceptos,
   ConceptoAgregar,
   ConceptoEditar,
+
   Marcas,
   MarcaAgregar,
   MarcaEditar,
+
   Atributos,
   AtributosAgregar,
   AtributosEditar,
+
+  Dispositivo
 };
 
 /**

@@ -28,7 +28,7 @@ import {
 import Image from '../../../../components/Image';
 import { images } from '../../../../helper';
 import { BsDatabaseSlash } from 'react-icons/bs';
-import { ProductFilterInterface } from '@/model/ts/interface/product';
+import { ProductFilterInterface } from '@/model/ts/interface/producto.interface';
 import { TIPO_KARDEX_INGRESO, TIPO_KARDEX_SALIDA } from '@/model/types/tipo-kardex';
 import { alertKit } from 'alert-kit';
 import { TIPO_PRODUCTO_ACTIVO_FIJO, TIPO_PRODUCTO_LOTE, productTypeMap } from '@/model/types/tipo-producto';

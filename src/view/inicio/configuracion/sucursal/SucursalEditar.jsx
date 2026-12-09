@@ -1,11 +1,9 @@
 import React from 'react';
 import {
-  alertDialog,
   isText,
   isEmpty,
   keyNumberPhone,
   imageBase64,
-  guId,
 } from '../../../../helper/utils.helper';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
@@ -25,7 +23,7 @@ import Title from '../../../../components/Title';
 import { SpinnerView } from '../../../../components/Spinner';
 import Row from '../../../../components/Row';
 import Column from '../../../../components/Column';
-import Image, { ImageUpload } from '../../../../components/Image';
+import { ImageUpload } from '../../../../components/Image';
 import Button from '../../../../components/Button';
 import Input from '../../../../components/Input';
 import { Switches } from '../../../../components/Checks';
@@ -212,8 +210,12 @@ class SucursalEditar extends CustomComponent {
   handleDownload(url) {
     if (isEmpty(url)) return;
 
-    const id = guId();
-    this.props.downloadFileAsync({ id, url });
+    this.props.downloadFileAsync({
+      payload: {
+        method: 'GET',
+        url,
+      },
+    });
   }
 
   //------------------------------------------------------------------------------------------

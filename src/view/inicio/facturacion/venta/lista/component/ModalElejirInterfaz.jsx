@@ -22,7 +22,7 @@ const ModalElegirInterfaz = ({
       contentLabel="Elegir Interfaz"
     >
       <CustomModalContentHeader contentRef={refModal}>
-        SysSoft Integr
+        SysSoft Integra
       </CustomModalContentHeader>
 
       <CustomModalContentBody>

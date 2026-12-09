@@ -1140,6 +1140,33 @@ export const endOfMonth = (date = new Date()) => {
   return endOfDay(d);
 };
 
+/**
+ * Converts pixels to millimeters
+ * @param px Pixels value
+ * @returns Value in millimeters
+ */
+export const pixelsToMillimeters = (px) => {
+  return px / 3.77952756;
+};
+
+/**
+ * Converts millimeters to pixels
+ * @param mm Millimeters value
+ * @returns Value in pixels
+ */
+export const millimetersToPixels = (mm, dpi = 96) => {
+  return Math.round(mm * (dpi / 25.4));
+};
+
+/**
+ * Converts millimeters to dots
+ * @param mm Millimeters value
+ * @returns Value in dots
+ */
+export const millimetersToDots = (mm, dpi = 203) => {
+  return Math.round((mm * dpi) / 25.4);
+};
+
 export function alertInfo(title, message) {
   Swal({
     title: title,
@@ -1307,3 +1334,4 @@ export const getFileNameFromContentDisposition = (contentDisposition) => {
 
   return null;
 };
+
