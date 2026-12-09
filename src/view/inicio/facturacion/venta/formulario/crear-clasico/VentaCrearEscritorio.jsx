@@ -43,7 +43,7 @@ import {
 } from '../../../../../../model/types/tipo-tratamiento-producto';
 import { FORMA_PAGO_CONTADO } from '../../../../../../model/types/forma-pago';
 import ModalProdcutos from '../common/ModalProductos';
-import { documentsPdfVentaBlob, documentsPdfVentaUrl, getDni, getRuc } from '@/network/rest/api-client';
+import { getBlobPdfVenta, getUrlPdfVenta, getDni, getRuc } from '@/network/rest/api-client';
 
 import { images } from '../../../../../../helper';
 import Input from '../../../../../../components/Input';
@@ -1807,7 +1807,7 @@ class VentaCrearEscritorio extends CustomComponent {
       printerInfo,
 
       prepareCommands: async () => {
-        const { success, data } = await documentsPdfVentaBlob({
+        const { success, data } = await getBlobPdfVenta({
           idVenta,
           size: printerConfig.paperSize,
           outputType: "png"
@@ -1832,7 +1832,7 @@ class VentaCrearEscritorio extends CustomComponent {
   };
 
   handlePrinterImpresion = async (size) => {
-    const url = documentsPdfVentaUrl({
+    const url = getUrlPdfVenta({
       idVenta: this.state.idVenta,
       size
     });

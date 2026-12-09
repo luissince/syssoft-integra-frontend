@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 import ModalTransaccion from '@/components/ModalTransaccion';
 import { Plus } from 'lucide-react';
 import { whatsAppAsync } from '@/redux/whatsappSlice';
-import { documentsPdfVentaUrl } from '@/network/rest/api-client';
+import { getUrlPdfVenta } from '@/network/rest/api-client';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -163,7 +163,7 @@ class VentaDetalle extends CustomComponent {
   // Eventos para impresión
   //------------------------------------------------------------------------------------------
   handlePrintInvoices = async (size) => {
-    const url = documentsPdfVentaUrl({
+    const url = getUrlPdfVenta({
       idVenta: this.state.idVenta, size
     });
 
@@ -202,7 +202,7 @@ class VentaDetalle extends CustomComponent {
         return;
       }
 
-      payload.url = documentsPdfVentaUrl({
+      payload.url = getUrlPdfVenta({
         idVenta,
         size: params.pdfType,
       });

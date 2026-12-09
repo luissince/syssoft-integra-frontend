@@ -11,7 +11,7 @@ import {
   comboComprobante,
   comboImpuesto,
   comboMoneda,
-  pdfOrdenCompra,
+  getUrlPdfOrdenCompra,
   filtrarAlmacenProducto,
   filtrarPersona,
   idOrdenCompra,
@@ -718,7 +718,7 @@ class OrdenCompraEditar extends CustomComponent {
   };
 
   handlePrinterImpresion = (type, size) => {
-    const url = pdfOrdenCompra(
+    const url = getUrlPdfOrdenCompra(
       this.state.idOrdenCompra,
       type,
       size,

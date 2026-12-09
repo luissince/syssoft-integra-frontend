@@ -36,7 +36,7 @@ import {
   TIPO_TRATAMIENTO_PRODUCTO_NINGUNO,
 } from '../../../../../../model/types/tipo-tratamiento-producto';
 import { SpinnerView } from '../../../../../../components/Spinner';
-import { documentsPdfVentaBlob, documentsPdfVentaUrl, getDni, getRuc } from '@/network/rest/api-client';
+import { getBlobPdfVenta, getUrlPdfVenta, getDni, getRuc } from '@/network/rest/api-client';
 import {
   ModalImpresion,
 } from '../../../../../../components/MultiModal';
@@ -50,7 +50,6 @@ import ModalPedido from '../common/ModalPedido';
 import { alertKit } from 'alert-kit';
 import { ShoppingBag, ShoppingCart } from 'lucide-react';
 import ContentSale from './component/ContentSale';
-import ModalPrinter from '../../detalle/component/ModalPrinter';
 import pdfVisualizer from 'pdf-visualizer';
 import { setVentaCrear } from '@/redux/ventasSlice';
 import { productoPreferidoAsync, setProductosPreferidos } from '@/redux/productosSlice';
@@ -926,7 +925,7 @@ class VentaCrear extends CustomComponent {
       printerInfo,
 
       prepareCommands: async () => {
-        const { success, data } = await documentsPdfVentaBlob({
+        const { success, data } = await getBlobPdfVenta({
           idVenta,
           size: printerConfig.paperSize,
           outputType: "png"
@@ -951,7 +950,7 @@ class VentaCrear extends CustomComponent {
   };
 
   handlePrinterImpresion = async (size) => {
-    const url = documentsPdfVentaUrl({
+    const url = getUrlPdfVenta({
       idVenta: this.state.idVenta,
       size
     });

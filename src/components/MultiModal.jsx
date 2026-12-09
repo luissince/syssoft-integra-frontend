@@ -72,7 +72,7 @@ const ModalImpresion = ({
   }
 
   const handleHidden = () => {
-
+    
   }
 
   const renderTauri = () => {

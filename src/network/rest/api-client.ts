@@ -9,6 +9,8 @@ import WebInterface from '@/model/ts/interface/web.interface';
 import { DniInterface, RucInterface } from '@/model/ts/interface/dniruc.interface';
 import PlazoInterface from '@/model/ts/interface/plazo.interface';
 import DispositivoInterface from '@/model/ts/interface/dispositivo.interface';
+import { invoke, isTauri } from "@tauri-apps/api/core";
+import { currentDate, currentTime } from '@/helper/utils.helper';
 
 const apiClient = axios.create({
   baseURL: import.meta.env.VITE_APP_BACK_END,
@@ -251,7 +253,7 @@ type DocumentParams = {
   params?: Record<string, string>;
 };
 
-function getDocumentsPdfVentaUrl({
+function pdfVentaUrl({
   idVenta,
   size,
   outputType = "pdf",
@@ -262,16 +264,16 @@ function getDocumentsPdfVentaUrl({
 }
 
 // Siempre devuelve una URL
-export function documentsPdfVentaUrl(options: DocumentParams) {
-  return getDocumentsPdfVentaUrl(options);
+export function getUrlPdfVenta(options: DocumentParams) {
+  return pdfVentaUrl(options);
 }
 
 // Siempre devuelve el documento
-export async function documentsPdfVentaBlob({
+export async function getBlobPdfVenta({
   params = {},
   ...options
 }: DocumentParams) {
-  const url = getDocumentsPdfVentaUrl(options);
+  const url = pdfVentaUrl(options);
 
   return await Resolve.safe(
     apiClient.get(url, {
@@ -288,17 +290,102 @@ export async function documentsPdfVentaBlob({
 */
 
 export async function getDispositivoByTipo(idTipoDispositivo: number, signal: AbortSignal = null) {
-  return await Resolve.safe<DispositivoInterface>(
-    apiClient.get(`/api/dispositivo/${idTipoDispositivo}`, {
-      signal
-    }),
-  );
+  // Aplicación web: continúa utilizando Express y MySQL.
+  if (!isTauri()) {
+    return await Resolve.safe<DispositivoInterface>(
+      apiClient.get(`/api/dispositivo/${idTipoDispositivo}`, {
+        signal
+      }),
+    );
+  }
+
+  // Aplicación Tauri: consulta SQLite local.
+  try {
+    const result = await invoke<{ rows: DispositivoInterface[], rowsAffected: number }>("sqlite_execute_raw", {
+      sql: `
+      SELECT
+            id AS idDispositivo,
+            id_tipo_dispositivo AS idTipoDispositivo,
+            nombre,
+            configuracion,
+            estado
+        FROM 
+          dispositivo
+        WHERE 
+          id_tipo_dispositivo = ?
+        LIMIT 
+          1`,
+      params: [idTipoDispositivo]
+    });
+
+    return {
+      success: true,
+      data: result.rows[0] ?? null,
+      status: 200
+    };
+
+  } catch (error) {
+    return {
+      success: false,
+      type: "LOCAL_ERROR",
+      message: String(error),
+      status: 500
+    };
+  }
 }
 
 export async function saveDispostivo(body: DispositivoInterface, signal: AbortSignal = null): Promise<ResolveResponse<string>> {
-  return await Resolve.safe(
-    apiClient.post('/api/dispositivo/', body, {
-      signal
-    }),
-  );
+  // Aplicación web: continúa utilizando Express y MySQL.
+  if (!isTauri()) {
+    return await Resolve.safe(
+      apiClient.post('/api/dispositivo/', body, {
+        signal
+      }),
+    );
+  }
+
+  // Aplicación Tauri: consulta SQLite local.
+  try {
+    const result = await invoke<any>("sqlite_execute_raw", {
+      sql: `
+        INSERT INTO dispositivo (
+            id_tipo_dispositivo,
+            nombre,
+            configuracion,
+            estado,
+            fecha,
+            hora
+        )
+        VALUES (?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id_tipo_dispositivo)
+        DO UPDATE SET
+            nombre = excluded.nombre,
+            configuracion = excluded.configuracion,
+            estado = excluded.estado,
+            fecha = excluded.fecha,
+            hora = excluded.hora
+    `,
+      params: [
+        body.idTipoDispositivo,
+        body.nombre,
+        body.configuracion,
+        body.estado ?? 1,
+        currentDate(),
+        currentTime()
+      ]
+    });
+
+    return {
+      success: true,
+      data: "Configuración guardada correctamente",
+      status: 200
+    };
+  } catch (error) {
+    return {
+      success: false,
+      type: "LOCAL_ERROR",
+      message: String(error),
+      status: 500
+    };
+  }
 }

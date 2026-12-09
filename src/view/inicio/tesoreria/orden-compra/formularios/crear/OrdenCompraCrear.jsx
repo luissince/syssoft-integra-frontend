@@ -12,7 +12,7 @@ import {
   comboImpuesto,
   comboMoneda,
   createOrdenCompra,
-  pdfOrdenCompra,
+  getUrlPdfOrdenCompra,
   filtrarAlmacenProducto,
   filtrarPersona,
 } from '../../../../../../network/rest/principal.network';
@@ -755,7 +755,7 @@ class OrdenCompraCrear extends CustomComponent {
   };
 
   handlePrinterImpresion = (type, size) => {
-    const url = pdfOrdenCompra(
+    const url = getUrlPdfOrdenCompra(
       this.state.idOrdenCompra,
       type,
       size,

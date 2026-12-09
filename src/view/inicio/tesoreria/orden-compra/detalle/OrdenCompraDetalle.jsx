@@ -12,23 +12,10 @@ import {
 import { CANCELED } from '../../../../../model/types/types';
 import {
   detailOrdenCompra,
-  pdfOrdenCompra,
+  getUrlPdfOrdenCompra,
 } from '../../../../../network/rest/principal.network';
-import Row from '../../../../../components/Row';
-import Column from '../../../../../components/Column';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableResponsive,
-  TableRow,
-  TableTitle,
-} from '../../../../../components/Table';
 import Title from '../../../../../components/Title';
 import { SpinnerView } from '../../../../../components/Spinner';
-import Button from '../../../../../components/Button';
 import PropTypes from 'prop-types';
 import pdfVisualizer from 'pdf-visualizer';
 import Image from '../../../../../components/Image';
@@ -163,7 +150,7 @@ class OrdenCompraDetalle extends CustomComponent {
 
   handlePrintPdf = async (type, size) => {
     await pdfVisualizer.init({
-      url: pdfOrdenCompra(this.state.idOrdenCompra, type, size),
+      url: getUrlPdfOrdenCompra(this.state.idOrdenCompra, type, size),
       title: 'Orden de Compra',
       titlePageNumber: 'Página',
       titleLoading: 'Cargando...',
@@ -203,8 +190,8 @@ class OrdenCompraDetalle extends CustomComponent {
 
       payload.url =
         params.pdfType === 'list'
-          ? pdfOrdenCompra(idOrdenCompra, 'preview', 'A4')
-          : pdfOrdenCompra(idOrdenCompra, 'document', params.pdfType);
+          ? getUrlPdfOrdenCompra(idOrdenCompra, 'preview', 'A4')
+          : getUrlPdfOrdenCompra(idOrdenCompra, 'document', params.pdfType);
 
       payload.filename =
         `COMPRA ${cabecera.serie}-${cabecera.numeracion} - ${cabecera.informacion}.pdf`;

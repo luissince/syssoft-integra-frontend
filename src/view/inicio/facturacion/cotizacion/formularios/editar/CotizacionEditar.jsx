@@ -13,7 +13,7 @@ import {
   comboComprobante,
   comboImpuesto,
   comboMoneda,
-  documentsPdfInvoicesCotizacion,
+  getUrlPdfCotizacion,
   filtrarAlmacenProducto,
   filtrarPersona,
   idCotizacion,
@@ -728,7 +728,7 @@ class CotizacionEditar extends CustomComponent {
 
   handlePrinterImpresion = (size) => {
     pdfVisualizer.printer({
-      printable: documentsPdfInvoicesCotizacion(this.state.idCotizacion, size),
+      printable: getUrlPdfCotizacion(this.state.idCotizacion, 'document' ,size),
       type: 'pdf',
       showModal: true,
       modalMessage: 'Recuperando documento...',

@@ -50,7 +50,7 @@ import { cn } from '@/lib/utils';
 import { format } from 'date-fns';
 import { DatePicker } from '@/components/DatePicker';
 import { emailAsync } from '@/redux/emailSlice';
-import { documentsPdfVentaUrl } from '@/network/rest/api-client';
+import { getUrlPdfVenta } from '@/network/rest/api-client';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 /**
@@ -622,7 +622,7 @@ class CpeElectronicos extends CustomComponent {
     let url = '';
 
     if (tipo === 'fac') {
-      url = documentsPdfVentaUrl({
+      url = getUrlPdfVenta({
         idVenta: idComprobante,
         size,
       });
@@ -753,7 +753,7 @@ class CpeElectronicos extends CustomComponent {
             ? `VENTA ${comprobante.serie}-${comprobante.numeracion} - ${comprobante.informacion}.pdf`
             : `GUIA DE REMISIÓN ${comprobante.serie}-${comprobante.numeracion} - ${comprobante.informacion}.pdf`,
           href: comprobante.tipo === 'fac'
-            ? documentsPdfVentaUrl({
+            ? getUrlPdfVenta({
               idVenta: comprobante.idComprobante,
               size: 'A4'
             })

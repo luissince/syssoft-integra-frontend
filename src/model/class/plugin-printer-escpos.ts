@@ -64,12 +64,6 @@ export const PrinterPresets = {
   },
 } satisfies Record<'A4' | 'MM80' | 'MM58', PrinterConfig>;
 
-export interface BluetoothDevice {
-  name: string;
-  address: string;
-  type: string;
-}
-
 export interface PrinterInfo {
   name: string,
   manufacturer: string,
@@ -79,21 +73,6 @@ export interface PrinterInfo {
   address: number,
   interface: number,
   endpointOut: number | null,
-}
-
-export interface Usb {
-  devices: PrinterInfo[];
-}
-
-export interface Bluetooth {
-  devices: BluetoothDevice[];
-}
-
-export interface PrintResult {
-  id: number;
-  success: boolean;
-  message?: string;
-  needsPermission?: boolean;
 }
 
 export type PrintCommand =

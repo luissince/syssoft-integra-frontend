@@ -162,7 +162,7 @@ const Menu = (props) => {
                     variant="ghost"
                     title="Administrar balanza"
                     onClick={handleShowScaleInfo}
-                    className="relative flex items-center gap-2 hover:bg-primary hover:text-white transition h-full rounded-none"
+                    className="relative flex items-center gap-2 transition h-full rounded-none"
                   >
                     <div className="relative">
                       <FaBalanceScale className="!h-6 !w-6 text-gray-500" />
@@ -301,7 +301,7 @@ const Menu = (props) => {
                   <Button
                     variant="ghost"
                     onClick={() => setShowPrinterJobs(!showPrinterJobs)}
-                    className="relative flex items-center gap-2 hover:bg-primary hover:text-white transition h-full rounded-none"
+                    className="relative flex items-center gap-2 transition h-full rounded-none"
                   >
                     <Printer className="!w-6 !h-6" />
 

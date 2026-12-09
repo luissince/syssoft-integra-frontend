@@ -1245,15 +1245,11 @@ export async function anularCotizacion(params, signal) {
   );
 }
 
-export function documentsPdfInvoicesCotizacion(idCotizacion, size) {
+export function getUrlPdfCotizacion(idCotizacion, type, size) {
   return `${instancePrincipal.getUri()
-    }/api/cotizacion/pdf/document/${idCotizacion}/${size}`;
+    }/api/cotizacion/pdf/${type}/${idCotizacion}/${size}`;
 }
 
-export function documentsPdfListsCotizacion(idCotizacion, size) {
-  return `${instancePrincipal.getUri()
-    }/api/cotizacion/pdf/preview/${idCotizacion}/${size}`;
-}
 // ------------------------------------------------------------------------
 // FIN PARA COTIZACION
 // ------------------------------------------------------------------------
@@ -1324,7 +1320,7 @@ export async function cancelOrdenCompra(params, signal) {
   );
 }
 
-export function pdfOrdenCompra(idOrdenCompra, type, size) {
+export function getUrlPdfOrdenCompra(idOrdenCompra, type, size) {
   return `${instancePrincipal.getUri()}/api/ordencompra/pdf/${type}/${idOrdenCompra}/${size}`;
 }
 

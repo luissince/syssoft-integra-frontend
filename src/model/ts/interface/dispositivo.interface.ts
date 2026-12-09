@@ -6,5 +6,5 @@ export default interface DispositivoInterface {
     estado?: number;
     fecha?: string;
     hora?: string;
-    idUsuario: string;
+    idUsuario?: string;
 }
