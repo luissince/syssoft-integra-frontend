@@ -24,6 +24,7 @@ import { alertKit } from 'alert-kit';
 import { whatsAppAsync } from '@/redux/whatsappSlice';
 import { CircleCheck, CircleX } from 'lucide-react';
 import React from 'react';
+import { MODALIDAD_TRASLADO } from '@/model/types/modalidad-traslado';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -247,12 +248,14 @@ class GuiaRemisionDetalle extends CustomComponent {
                 return cabecera.documento + ' - ' + cabecera.informacion;
               }
             },
-            { label: 'Motivo Traslado', value: () => cabecera.motivoTraslado },
+
+
             { label: 'Modalidad Traslado', value: () => cabecera.modalidadTraslado },
+            { label: 'Motivo Traslado', value: () => cabecera.motivoTraslado },
 
             {
               label: 'Peso (KGM o TNE)', value: () => {
-                return cabecera.tipoPeso + ' ' + cabecera.peso
+                return cabecera.peso + ' ' + cabecera.tipoPeso
               }
             },
 
@@ -267,8 +270,14 @@ class GuiaRemisionDetalle extends CustomComponent {
                 return cabecera.documentoConductor + ' ' + cabecera.informacionConductor
               }
             },
-            { label: 'Número de Licencia', value: () => cabecera.licenciaConducir },
-            { label: 'Número de Placa', value: () => cabecera.numeroPlaca },
+
+            ...(cabecera.idModalidadTraslado === MODALIDAD_TRASLADO.TRANSPORTE_PRIVADO
+              ? [
+                { label: 'Número de Licencia', value: () => cabecera.licenciaConducir },
+                { label: 'Número de Placa', value: () => cabecera.numeroPlaca },
+              ]
+              : []),
+
             { label: 'Dirección de Partida', value: () => cabecera.direccionPartida },
             { label: 'Dirección de Llegada', value: () => cabecera.direccionLlegada },
 

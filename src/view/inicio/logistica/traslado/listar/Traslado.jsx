@@ -3,6 +3,7 @@ import {
   isEmpty,
   formatTime,
   getPathRoute,
+  formatNumberWithZeros,
 } from '../../../../../helper/utils.helper';
 import ContainerWrapper from '../../../../../components/Container';
 import Paginacion from '../../../../../components/Paginacion';
@@ -483,7 +484,7 @@ class Traslado extends CustomComponent {
                 className={cn(
                   "text-sm text-gray-900",
                   view === "tabla"
-                    ? "grid grid-cols-[0.5fr_1fr_1.5fr_1.5fr_1.5fr_1.5fr_0.8fr_1.8fr] py-3 gap-x-3 items-center"
+                    ? "grid grid-cols-[0.5fr_1fr_1.0fr_1.2fr_1.2fr_1.5fr_1.1fr_0.8fr_1.8fr] py-3 gap-x-3 items-center"
                     : "flex flex-col h-full gap-3 rounded border p-3"
                 )}
               >
@@ -504,6 +505,12 @@ class Traslado extends CustomComponent {
                   <div>
                     {item.tipo} <br />
                     <span className="text-xs text-gray-500">{item.motivo}</span>
+                  </div>
+
+                  <div>
+                    {item.comprobante}
+                    <br />
+                    {item.serie}-{formatNumberWithZeros(item.numeracion)}
                   </div>
 
                   <div>
@@ -748,10 +755,11 @@ class Traslado extends CustomComponent {
             <div className={cn(
               "bg-gray-100 font-medium text-xs text-gray-500 uppercase tracking-wider"
             )}>
-              <div className="grid grid-cols-[0.5fr_1fr_1.5fr_1.5fr_1.5fr_1.5fr_0.8fr_1.8fr] gap-x-3 py-3">
+              <div className="grid grid-cols-[0.5fr_1fr_1.0fr_1.2fr_1.2fr_1.5fr_1.1fr_0.8fr_1.8fr] gap-x-3 py-3">
                 <div className="text-center">#</div>
                 <div>Fecha y Hora</div>
                 <div>Tipo / Motivo</div>
+                <div>Comprobante</div>
                 <div>Almacén Origen</div>
                 <div>Almacén Destino</div>
                 <div>Observación</div>

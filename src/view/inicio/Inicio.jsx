@@ -992,9 +992,11 @@ class Inicio extends React.Component {
 
           <Route
             path={`${path}/configuracion/empresa`}
-            exact={true}
-            render={(props) => <Empresa {...props} />}
-          />
+            exact
+          >
+            <Empresa />
+          </Route>
+          
           <Route
             path={`${path}/configuracion/empresa/proceso`}
             exact={true}
