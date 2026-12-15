@@ -3,7 +3,6 @@ import {
   formatTime,
   limitarCadena,
   isEmpty,
-  formatNumberWithZeros,
   isText,
   guId,
   getPathNavigation,
@@ -960,7 +959,7 @@ class CpeElectronicos extends CustomComponent {
                               label: item.anulacion === 1 ? 'Com. Baja' : 'Resumen',
                               onClick: () => {
                                 const id = item.idComprobante;
-                                const num = item.serie + '-' + formatNumberWithZeros(item.numeracion);
+                                const num = item.serie + '-' + item.numeracion;
                                 item.anulacion === 1
                                   ? this.handleSendComunicacionDeBaja(id, num)
                                   : this.handleSendResumenDiario(id, num);
@@ -983,7 +982,7 @@ class CpeElectronicos extends CustomComponent {
                       className="text-blue-600 hover:underline font-medium"
                     >
                       {item.comprobante}<br />
-                      <span className="font-mono">{item.serie}-{formatNumberWithZeros(item.numeracion)}</span>
+                      <span className="font-mono">{item.serie}-{item.numeracion}</span>
                     </Link>
                   </div>
 
