@@ -1,190 +1,195 @@
-import React from 'react';
+
+import { useEffect, useState, useCallback } from 'react';
 import { isEmpty } from '../../../../helper/utils.helper';
-import { connect } from 'react-redux';
-import ContainerWrapper from '../../../../components/Container';
 import { loadEmpresa } from '../../../../network/rest/principal.network';
 import SuccessReponse from '../../../../model/class/response';
 import ErrorResponse from '../../../../model/class/error-response';
 import { CANCELED } from '../../../../model/types/types';
-import Title from '../../../../components/Title';
-import PropTypes from 'prop-types';
-import Row from '../../../../components/Row';
-import Column from '../../../../components/Column';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableResponsive,
-  TableRow,
-} from '../../../../components/Table';
-import { SpinnerTable } from '../../../../components/Spinner';
-import Image from '../../../../components/Image';
-import Button from '../../../../components/Button';
 import { images } from '../../../../helper';
 
-class Empresa extends React.Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      empresa: [],
+import ContainerWrapper from '../../../../components/Container';
+import Title from '../../../../components/Title';
+import { useAppSelector } from '@/redux/hooks';
+import { useHistory, useLocation } from "react-router-dom";
+import { cn } from '@/lib/utils';
+import { Pencil } from 'lucide-react';
+import Image from '@/components/Image';
 
-      // edit: statePrivilegio(
-      //   this.props.token.userToken.menus[5].submenu[3].privilegio[0].estado,
-      // ),
+function Empresa() {
+  const token = useAppSelector((state) => state.principal);
 
-      loading: false,
+  const history = useHistory();
+  const location = useLocation();
+
+  const [empresa, setEmpresa] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState("Cargando información de la tabla...");
+
+  useEffect(() => {
+    const abortController = new AbortController();
+
+    const fillTable = async () => {
+      setLoading(true);
+
+      const { success, data, message, type } = await loadEmpresa(abortController.signal);
+
+      if (!success) {
+        if (type === CANCELED) return;
+
+        setLoadingMessage(message);
+        setLoading(false);
+        return;
+      }
+
+      setLoading(false);
+      setEmpresa([data]);
     };
 
-    this.abortControllerTable = new AbortController();
-  }
+    fillTable();
 
-  async componentDidMount() {
-    await this.loadInit();
-  }
+    return () => {
+      abortController.abort();
+    };
+  }, []);
 
-  componentWillUnmount() {
-    this.abortControllerTable.abort();
-  }
-
-  loadInit = async () => {
-    if (this.state.loading) return;
-
-    this.fillTable();
-  };
-
-  fillTable = async () => {
-    this.setState({ loading: true });
-
-    const response = await loadEmpresa(this.abortControllerTable.signal);
-
-    if (response instanceof SuccessReponse) {
-      this.setState({
-        loading: false,
-        empresa: [...this.state.empresa, response.data],
+  const handleEdit = useCallback(
+    (idEmpresa) => {
+      history.push({
+        pathname: `${location.pathname}/proceso`,
+        search: '?idEmpresa=' + idEmpresa,
       });
+    },
+    [history, location.pathname]
+  );
+
+  const renderBody = () => {
+    if (loading) {
+      return (
+        <tr>
+          <td colSpan={7} className="px-4 py-12 text-center">
+            <div className="flex flex-col items-center justify-center gap-3">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-gray-200 border-t-blue-600" />
+              <span className="text-sm text-gray-500">
+                {loadingMessage}
+              </span>
+            </div>
+          </td>
+        </tr>
+      );
     }
 
-    if (response instanceof ErrorResponse) {
-      if (response.getType() === CANCELED) return;
-
-      this.setState({ loading: false });
+    if (isEmpty(empresa)) {
+      return (
+        <tr>
+          <td
+            colSpan={7}
+            className="px-4 py-12 text-center text-sm text-gray-500"
+          >
+            ¡No hay datos registrados!
+          </td>
+        </tr>
+      );
     }
+
+    return empresa.map((item, index) => (
+      <tr
+        key={item.idEmpresa || index}
+        className="transition-colors hover:bg-gray-50"
+      >
+        <td className="whitespace-nowrap px-3 py-3 text-center text-gray-500">
+          {index + 1}
+        </td>
+
+        <td className="whitespace-nowrap px-3 py-3 text-gray-700">
+          {item.documento}
+        </td>
+
+        <td className="px-3 py-3 font-medium text-gray-800">
+          {item.razonSocial}
+        </td>
+
+        <td className="px-3 py-3 text-gray-600">
+          {item.nombreEmpresa}
+        </td>
+
+        <td className="px-3 py-3">
+          <div className="w-full flex justify-center items-center">
+            <div className="max-w-24 aspect-square relative flex items-center justify-center overflow-hidden border border-gray-200 rounded">
+              <Image
+                default={images.noImage}
+                src={item.rutaLogo}
+                alt={"Logo"}
+                overrideClass="max-w-full max-h-full w-auto h-auto object-contain block"
+              />
+            </div>
+          </div>
+        </td>
+
+        <td className="px-3 py-3">
+          <div className="w-full flex justify-center items-center">
+            <div className="max-w-24 aspect-square relative flex items-center justify-center overflow-hidden border border-gray-200 rounded">
+              <Image
+                default={images.noImage}
+                src={item.rutaImage}
+                alt={"Imagen"}
+                overrideClass="max-w-full max-h-full w-auto h-auto object-contain block"
+              />
+            </div>
+          </div>
+        </td>
+
+        <td className="px-3 py-3 text-center">
+          <button
+            onClick={() => handleEdit(item.idEmpresa)}
+            className={cn(
+              "inline-flex items-center justify-center gap-2",
+              "px-3 py-2",
+              "transition rounded",
+              "bg-gray-100 text-gray-600 text-sm font-medium",
+              "hover:bg-gray-300",
+              "focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2",
+              "active:bg-blue-100 active:scale-[0.97]",
+              "disabled:text-gray-400 disabled:bg-gray-100 disabled:cursor-not-allowed",
+            )}
+          >
+            <Pencil className="w-5 h-5 text-yellow-500" />
+          </button>
+        </td>
+      </tr>
+    ));
   };
 
-  handleEdit(idEmpresa) {
-    this.props.history.push({
-      pathname: `${this.props.location.pathname}/proceso`,
-      search: '?idEmpresa=' + idEmpresa,
-    });
-  }
+  return (
+    <ContainerWrapper>
+      <Title
+        title="Empresa"
+        subTitle="LISTA"
+        handleGoBack={() => history.goBack()}
+      />
 
-  generateBody() {
-    if (this.state.loading) {
-      return (
-        <SpinnerTable
-          colSpan={7}
-          message="Cargando información de la tabla..."
-        />
-      );
-    }
-    if (isEmpty(this.state.empresa)) {
-      return (
-        <TableRow className="text-center">
-          <TableCell colSpan="7">¡No hay datos registrados!</TableCell>
-        </TableRow>
-      );
-    }
+      <div className="rounded border overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-sm">
+            <thead className="bg-gray-100 font-medium text-xs text-gray-500 uppercase tracking-wider">
+              <tr>
+                <th className="w-[5%] px-3 py-3 text-center">#</th>
+                <th className="w-[15%] px-3 py-3">N° Documento</th>
+                <th className="w-[20%] px-3 py-3">Razón Social</th>
+                <th className="w-[20%] px-3 py-3">Nombre Comercial</th>
+                <th className="w-[15%] px-3 py-3 text-center">Logo</th>
+                <th className="w-[15%] px-3 py-3 text-center">Imagen</th>
+                <th className="w-[10%] px-3 py-3 text-center">Editar</th>
+              </tr>
+            </thead>
 
-    return this.state.empresa.map((item, index) => {
-      return (
-        <TableRow key={index}>
-          <TableCell className="text-center">{++index}</TableCell>
-          <TableCell>{item.documento}</TableCell>
-          <TableCell>{item.razonSocial}</TableCell>
-          <TableCell>{item.nombreEmpresa}</TableCell>
-          <TableCell>
-            <Image
-              default={images.noImage}
-              src={item.rutaLogo}
-              alt={'Logo'}
-              width={80}
-              className="mx-auto rounded border border-gray-200"
-            />
-          </TableCell>
-          <TableCell>
-            <Image
-              default={images.noImage}
-              src={item.rutaImage}
-              alt={'Imagen'}
-              width={80}
-              className="mx-auto rounded border border-gray-200"
-            />
-          </TableCell>
-          <TableCell className="text-center">
-            <Button
-              className="btn-outline-warning btn-sm"
-              onClick={() => this.handleEdit(item.idEmpresa)}
-            // disabled={!this.state.edit}
-            >
-              <i className="bi bi-pencil"></i>
-            </Button>
-          </TableCell>
-        </TableRow>
-      );
-    });
-  }
-
-  render() {
-    return (
-      <ContainerWrapper>
-        <Title
-          title="Empresa"
-          subTitle="LISTA"
-          handleGoBack={() => this.props.history.goBack()}
-        />
-
-        <Row>
-          <Column>
-            <TableResponsive>
-              <Table className={'table-bordered'}>
-                <TableHeader className="thead-light">
-                  <TableRow>
-                    <TableHead width="5%" className="text-center">#</TableHead>
-                    <TableHead width="10%">N° Documento</TableHead>
-                    <TableHead width="15%">Razón Social</TableHead>
-                    <TableHead width="15%">Nombre Comercial</TableHead>
-                    <TableHead width="10%">Logo</TableHead>
-                    <TableHead width="10%">Imagen</TableHead>
-                    <TableHead width="5%" className="text-center">Editar</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {this.generateBody()}
-                </TableBody>
-              </Table>
-            </TableResponsive>
-          </Column>
-        </Row>
-      </ContainerWrapper>
-    );
-  }
+            <tbody className="divide-y divide-gray-100">
+              {renderBody()}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </ContainerWrapper>
+  );
 }
 
-const mapStateToProps = (state) => {
-  return {
-    token: state.principal,
-  };
-};
-
-Empresa.propTypes = {
-  history: PropTypes.object,
-  location: PropTypes.shape({
-    pathname: PropTypes.string,
-  }),
-};
-
-const ConnectedEmpresa = connect(mapStateToProps, null)(Empresa);
-
-export default ConnectedEmpresa;
+export default Empresa; 

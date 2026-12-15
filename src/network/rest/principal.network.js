@@ -598,7 +598,7 @@ export async function dashboardVenta(params, signal) {
 
 export async function getShippingGuideVenta(idVenta, signal) {
   return await Resolve.safe(
-    instancePrincipal.get(`/api/factura/shippingGuide/${idVenta}`, {
+    instancePrincipal.get(`/api/factura/shipping-guide/${idVenta}`, {
       signal: signal,
     }),
   );
@@ -606,7 +606,7 @@ export async function getShippingGuideVenta(idVenta, signal) {
 
 export async function getDetailsShippingGuideVenta(idVenta, signal) {
   return await Resolve.safe(
-    instancePrincipal.get(`/api/factura/shippingGuide/${idVenta}/details`, {
+    instancePrincipal.get(`/api/factura/shipping-guide/${idVenta}/details`, {
       signal: signal,
     }),
   );
@@ -772,7 +772,7 @@ export async function updateEmpresa(data, signal) {
 }
 
 export async function loadEmpresa(signal) {
-  return await Resolve.create(
+  return await Resolve.safe(
     instancePrincipal.get('/api/empresa/load', {
       signal: signal,
     }),
@@ -850,6 +850,14 @@ export async function listTraslado(params, signal) {
   return await Resolve.create(
     instancePrincipal.get('/api/traslado/list', {
       params: params,
+      signal: signal,
+    }),
+  );
+}
+
+export async function filterTraslado(filter, idSucursal, signal) {
+  return await Resolve.safe(
+    instancePrincipal.get(`/api/traslado/filter/${filter}/${idSucursal}`, {
       signal: signal,
     }),
   );
@@ -2512,7 +2520,7 @@ export async function dashboardSunat(params, signal) {
 
 export async function obtenerPreVentaPdf(data, tipo, signal) {
   return await Resolve.create(
-    instancePrincipal.post(`/api/reporte/facturacion/venta/pre/pdf/${tipo}`, data, {
+    instancePrincipal.post(`/api/reporte/facturacion/ /pre/pdf/${tipo}`, data, {
       responseType: 'blob',
       signal: signal,
     }));

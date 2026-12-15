@@ -19,7 +19,10 @@ import {
   getDetailsShippingGuideVenta,
   getUbigeo,
   updateGuiaRemision,
+  filterTraslado,
+  getShippingGuideTraslado,
   getDetailsShippingGuideTraslado,
+  getShippingGuideVenta
 } from '../../../../../../network/rest/principal.network';
 import SuccessReponse from '../../../../../../model/class/response';
 import ErrorResponse from '../../../../../../model/class/error-response';
@@ -83,6 +86,10 @@ class GuiaRemisionEditar extends CustomComponent {
       venta: null,
       ventas: [],
 
+      // Filtrar persona
+      persona: null,
+      personas: [],
+
       // Filtrar vehículo
       vehiculo: null,
       vehiculos: [],
@@ -124,6 +131,14 @@ class GuiaRemisionEditar extends CustomComponent {
     // Filtrar venta
     this.refVenta = React.createRef();
     this.refFiltrarVenta = React.createRef();
+
+    // Filtrar traslado
+    this.refTraslado = React.createRef();
+    this.refFiltrarTraslado = React.createRef();
+
+    // Filtrar persona
+    this.refPersona = React.createRef();
+    this.refFiltrarPersona = React.createRef();
 
     // Filtrar vehículo
     this.refVehiculo = React.createRef();
@@ -195,10 +210,27 @@ class GuiaRemisionEditar extends CustomComponent {
     const [motivoTraslado, tipoPeso, guiaRemision] = await Promise.all([
       this.fetchComboMotivoTraslado(),
       this.fetchComboTipoPeso(),
-      this.fetchObtenerDetalle(idGuiaRemision),
+      this.fetchGuiaRemision(idGuiaRemision),
     ]);
 
+    if (!guiaRemision) {
+      return alertKit.warning({
+        title: "Guía de remisión",
+        message: "No se puedo cargar la guía de remisión, comuníquese con su proveedor de sistema."
+      }, () => {
+        this.handleGoBack();
+      });
+    }
+
     const cabecera = guiaRemision.cabecera;
+
+    const persona = {
+      idPersona: cabecera.idPersona,
+      idTipoDocumento: cabecera.idTipoDocumento,
+      documento: cabecera.documento,
+      informacion: cabecera.informacion,
+      direccion: cabecera.direccion,
+    }
 
     const vehiculo = {
       idVehiculo: cabecera.idVehiculo,
@@ -228,49 +260,12 @@ class GuiaRemisionEditar extends CustomComponent {
       ubigeo: cabecera.ubigeoLlegada,
     };
 
-    if (!isEmpty(cabecera.idVenta)) {
-      this.handleSelectItemVenta({
-        documento: cabecera.documento,
-        idVenta: cabecera.idVenta,
-        informacion: cabecera.informacion,
-        nombreComprobante: cabecera.nombreComprobante,
-        numeracion: cabecera.numeracion,
-        serie: cabecera.serie,
-      });
-    }
-
-    if (!isEmpty(cabecera.idTraslado)) {
-      await this.handleSelectItemTraslado({
-        idTraslado: cabecera.idTraslado,
-      });
-    }
-
-    this.handleSelectItemUbigeoPartido(ubigeoPartida);
-    this.handleSelectItemUbigeoLlegada(ubigeoLlegada);
-
-    if (cabecera.idModalidadTraslado === MODALIDAD_TRASLADO.TRANSPORTE_PUBLICO) {
-      this.setState({
-        disabledPublica: true,
-        disabledPrivado: false,
-      });
-
-      this.handleSelectItemConductorPublico(conductor);
-    } else {
-      this.setState({
-        disabledPublica: false,
-        disabledPrivado: true,
-      });
-
-      this.handleSelectItemVehiculo(vehiculo);
-      this.handleSelectItemConductor(conductor);
-    }
-
     this.setState({
       idGuiaRemision: idGuiaRemision,
       motivoTraslado,
       tipoPeso,
-      idModalidadTraslado: cabecera.idModalidadTraslado,
       idMotivoTraslado: cabecera.idMotivoTraslado,
+      idModalidadTraslado: cabecera.idModalidadTraslado,
       fechaTraslado: cabecera.fechaTraslado,
       idTipoPeso: cabecera.idTipoPeso,
       peso: cabecera.peso.toString(),
@@ -281,9 +276,191 @@ class GuiaRemisionEditar extends CustomComponent {
       codigoAnexoLlegada: cabecera.codigoAnexoLlegada,
       direccionLlegada: cabecera.direccionLlegada,
 
+      detalles: guiaRemision.detalles || [],
+
       loading: false,
+    }, () => {
+      if (!isEmpty(cabecera.idVenta)) {
+        this.handleSelectItemVenta({
+          idVenta: cabecera.idVenta,
+          comprobante: {
+            nombre: cabecera.comprobante,
+            serie: cabecera.numeracion,
+            numeracion: cabecera.serie
+          }
+        }, false);
+      }
+
+      if (!isEmpty(cabecera.idTraslado)) {
+        this.handleSelectItemTraslado({
+          idTraslado: cabecera.idTraslado,
+          comprobante: {
+            nombre: cabecera.comprobante,
+            serie: cabecera.numeracion,
+            numeracion: cabecera.serie
+          }
+        }, false);
+      }
+
+      this.handleSelectItemUbigeoPartido(ubigeoPartida);
+      this.handleSelectItemUbigeoLlegada(ubigeoLlegada);
+
+      this.handleSelectItemPersona(persona);
+
+      if (cabecera.idModalidadTraslado === MODALIDAD_TRASLADO.TRANSPORTE_PUBLICO) {
+        this.setState({
+          disabledPublica: true,
+          disabledPrivado: false,
+        });
+
+        this.handleSelectItemConductorPublico(conductor);
+      } else {
+        this.setState({
+          disabledPublica: false,
+          disabledPrivado: true,
+        });
+
+        this.handleSelectItemVehiculo(vehiculo);
+        this.handleSelectItemConductor(conductor);
+      }
     });
   };
+
+  loadVenta = async ({ idVenta, idMotivoTraslado = null, filtrar = true }) => {
+    if (!filtrar) {
+      return;
+    }
+
+    this.setState({
+      loading: true,
+    });
+
+    const venta = await getShippingGuideVenta(idVenta);
+
+    if (!venta.success) {
+      alertKit.warning({
+        title: 'Guía de Remisión',
+        message: venta.message,
+      }, () => {
+        this.handleGoBack();
+      });
+      return;
+    }
+
+    const detalles = await getDetailsShippingGuideVenta(idVenta);
+
+    if (!detalles.success) {
+      alertKit.warning({
+        title: 'Guía de Remisión',
+        message: detalles.message,
+      }, () => {
+        this.handleGoBack();
+      });
+      return;
+    }
+
+    if (idMotivoTraslado) {
+      this.setState({
+        idMotivoTraslado: idMotivoTraslado
+      });
+    }
+
+    const ubigeo = {
+      idUbigeo: venta.data.idUbigeo,
+      departamento: venta.data.departamento,
+      provincia: venta.data.provincia,
+      distrito: venta.data.distrito,
+      ubigeo: venta.data.ubigeo,
+    };
+
+    const persona = {
+      idPersona: venta.data.idPersona,
+      idTipoDocumento: venta.data.idTipoDocumento,
+      documento: venta.data.documento,
+      informacion: venta.data.informacion,
+      direccion: venta.data.direccion,
+    }
+
+    this.handleSelectItemUbigeoLlegada(ubigeo);
+    this.handleSelectItemPersona(persona);
+
+    this.setState({
+      venta: venta.data,
+      detalles: detalles.data,
+      direccionLlegada: venta.data.direccion,
+      loading: false,
+    });
+  }
+
+  loadTraslado = async ({ idTraslado, idMotivoTraslado = null, filtrar = true }) => {
+    if (!filtrar) {
+      return;
+    }
+
+    this.setState({
+      loading: true,
+    });
+
+    const traslado = await getShippingGuideTraslado(idTraslado);
+
+    if (!traslado.success) {
+      alertKit.warning({
+        title: 'Guía de Remisión',
+        message: traslado.message,
+      }, () => {
+        this.handleGoBack();
+      });
+      return;
+    }
+
+    const detalles = await getDetailsShippingGuideTraslado(idTraslado);
+
+    if (!detalles.success) {
+      alertKit.warning({
+        title: 'Guía de Remisión',
+        message: detalles.message,
+      }, () => {
+        this.handleGoBack();
+      });
+      return;
+    }
+
+    if (idMotivoTraslado) {
+      this.setState({
+        idMotivoTraslado: idMotivoTraslado
+      });
+    }
+
+    this.setState({
+      codigoAnexoPartida: traslado.data.codigoAnexoPartida,
+      direccionPartida: traslado.data.direccionPartida
+    });
+    this.handleSelectItemUbigeoPartido({
+      idUbigeo: traslado.data.idUbigeoPartida,
+      departamento: traslado.data.departamentoPartida,
+      provincia: traslado.data.provinciaPartida,
+      distrito: traslado.data.distritoPartida,
+      ubigeo: traslado.data.ubigeoPartida,
+    });
+
+    this.setState({
+      codigoAnexoLlegada: traslado.data.codigoAnexoLlegada,
+      direccionLlegada: traslado.data.direccionLlegada
+    });
+    this.handleSelectItemUbigeoLlegada({
+      idUbigeo: traslado.data.idUbigeoLlegada,
+      departamento: traslado.data.departamentoLlegada,
+      provincia: traslado.data.provinciaLlegada,
+      distrito: traslado.data.distritoLlegada,
+      ubigeo: traslado.data.ubigeoLlegada,
+    });
+
+    this.setState({
+      traslado: traslado.data,
+      detalles: detalles.data,
+      loading: false,
+    });
+  }
 
   //------------------------------------------------------------------------------------------
   // Peticiones HTTP
@@ -355,7 +532,7 @@ class GuiaRemisionEditar extends CustomComponent {
     }
   }
 
-  async fetchObtenerDetalle(idGuiaRemision) {
+  async fetchGuiaRemision(idGuiaRemision) {
     const response = await getIdGuiaRemision(idGuiaRemision);
 
     if (response instanceof SuccessReponse) {
@@ -363,7 +540,7 @@ class GuiaRemisionEditar extends CustomComponent {
     }
 
     if (response instanceof ErrorResponse) {
-      return [];
+      return null;
     }
   }
 
@@ -495,60 +672,114 @@ class GuiaRemisionEditar extends CustomComponent {
     });
   };
 
-  handleSelectItemVenta = (value) => {
+  handleSelectItemVenta = (value, filtrar = true) => {
     this.refVenta.current.initialize(
-      `${value.nombreComprobante} ${value.serie}-${value.numeracion}`
+      `${value.comprobante.nombre} ${value.comprobante.serie}-${value.comprobante.numeracion}`,
     );
 
     this.setState({
       venta: value,
       ventas: [],
     }, async () => {
-      this.setState({
-        loading: true,
+      this.loadVenta({
+        idVenta: value.idVenta,
+        filtrar
       });
-
-      const { success, data, message } = await getDetailsShippingGuideVenta(value.idVenta);
-
-      if (!success) {
-        alertKit.warning({
-          title: 'Guia de Remisión',
-          message: message,
-        });
-        return;
-      }
-
-      this.setState({
-        detalles: data,
-        loading: false,
-      });
-    },);
+    });
   };
+
 
   //------------------------------------------------------------------------------------------
   // Filtrar traslado
   //------------------------------------------------------------------------------------------
 
-  handleSelectItemTraslado = async (value) => {
-    // this.refVenta.current.initialize(
-    //   `${value.nombreComprobante} ${value.serie}-${value.numeracion}`
-    // );
+  handleClearInputTraslado = () => {
+    this.setState({
+      traslados: [],
+      traslado: null,
+    });
+  };
 
-    const { success, data, message } = await getDetailsShippingGuideTraslado(value.idTraslado);
+  handleFilterTraslado = async (text) => {
+    const searchWord = text;
+    this.setState({ venta: null });
+
+    if (isEmpty(searchWord)) {
+      this.setState({ traslados: [] });
+      return;
+    }
+
+    const { success, data, message } = await filterTraslado(searchWord, this.state.idSucursal);
 
     if (!success) {
       alertKit.warning({
         title: 'Guía de Remisión',
         message: message,
-      }, () => {
-        this.props.history.goBack();
       });
       return;
     }
 
     this.setState({
+      traslados: data,
+    });
+  };
+
+  handleSelectItemTraslado = (value, filtrar = true) => {
+    this.refTraslado.current.initialize(
+      `${value.comprobante.nombre} ${value.comprobante.serie}-${value.comprobante.numeracion}`,
+    );
+
+    this.setState({
       traslado: value,
-      detalles: data,
+      traslados: [],
+    }, async () => {
+      this.loadTraslado({
+        idTraslado: value.idTraslado,
+        filtrar
+      });
+    });
+  };
+
+  //------------------------------------------------------------------------------------------
+  // Filtrar personas
+  //------------------------------------------------------------------------------------------
+
+  handleClearInputPersona = () => {
+    this.setState({
+      personas: [],
+      persona: null,
+    });
+  };
+
+  handleFilterPersona = async (text) => {
+    const searchWord = text;
+    this.setState({ persona: null });
+
+    if (isEmpty(searchWord)) {
+      this.setState({ personas: [] });
+      return;
+    }
+
+    const params = {
+      opcion: 0,
+      filter: searchWord,
+    };
+
+    const response = await filtrarPersona(params);
+
+    if (response instanceof SuccessReponse) {
+      this.setState({ personas: response.data });
+    }
+
+  };
+
+  handleSelectItemPersona = (value) => {
+    this.refPersona.current.initialize(
+      value.documento + ' - ' + value.informacion,
+    );
+    this.setState({
+      persona: value,
+      personas: [],
     });
   };
 
@@ -765,6 +996,16 @@ class GuiaRemisionEditar extends CustomComponent {
   // Evento para guardar la guía de remisión
   //------------------------------------------------------------------------------------------
   handleSave = async () => {
+    if (isEmpty(this.state.idMotivoTraslado)) {
+      alertKit.warning({
+        title: 'Guía de Remisión',
+        message: 'Seleccione el motivo de traslado.',
+      }, () => {
+        this.refMotivoTraslado.current.focus();
+      });
+      return;
+    }
+
     if (
       this.state.idMotivoTraslado === MOTIVO_TRASLADO.VENTA
       &&
@@ -779,13 +1020,26 @@ class GuiaRemisionEditar extends CustomComponent {
       return;
     }
 
-
-    if (isEmpty(this.state.idMotivoTraslado)) {
+    if (
+      this.state.idMotivoTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA
+      &&
+      !this.state.traslado
+    ) {
       alertKit.warning({
         title: 'Guía de Remisión',
-        message: 'Seleccione el motivo de traslado.',
+        message: 'Filtre un traslado para continuar.',
       }, () => {
-        this.refMotivoTraslado.current.focus();
+        this.refFiltrarTraslado.current.focus();
+      });
+      return;
+    }
+
+    if (!this.state.persona) {
+      alertKit.warning({
+        title: 'Guía de Remisión',
+        message: 'Seleccione una persona.',
+      }, () => {
+        this.refPersona.current.focus();
       });
       return;
     }
@@ -816,7 +1070,7 @@ class GuiaRemisionEditar extends CustomComponent {
     ) {
       alertKit.warning({
         title: 'Guía de Remisión',
-        message: 'Seleccione el conductor que va trandportar.',
+        message: 'Seleccione el conductor que va transportar.',
       }, () => {
         this.refFiltrarConductorPublico.current.focus();
       });
@@ -932,6 +1186,8 @@ class GuiaRemisionEditar extends CustomComponent {
         idVenta: this.state.venta?.idVenta ?? null,
         idTraslado: this.state.traslado?.idTraslado ?? null,
 
+        idPersona: this.state.persona.idPersona,
+
         idSucursal: this.state.idSucursal,
         idModalidadTraslado: this.state.idModalidadTraslado,
         idMotivoTraslado: this.state.idMotivoTraslado,
@@ -1015,7 +1271,7 @@ class GuiaRemisionEditar extends CustomComponent {
 
         <ModalImpresion
           isOpen={this.state.isOpenImpresion}
-          
+
           handleClose={this.handleCloseImpresion}
           handlePrinterA4={this.handlePrinterImpresion.bind(this, 'A4')}
           handlePrinter80MM={this.handlePrinterImpresion.bind(this, '80mm')}
@@ -1042,7 +1298,10 @@ class GuiaRemisionEditar extends CustomComponent {
 
 
         <Form
+          refMotivoTraslado={this.refMotivoTraslado}
           idMotivoTraslado={this.state.idMotivoTraslado}
+          motivoTraslado={this.state.motivoTraslado}
+          handleSelectMotivoTraslado={this.handleSelectMotivoTraslado}
 
           refFiltrarVenta={this.refFiltrarVenta}
           refVenta={this.refVenta}
@@ -1051,14 +1310,24 @@ class GuiaRemisionEditar extends CustomComponent {
           handleFilterVenta={this.handleFilterVenta}
           handleSelectItemVenta={this.handleSelectItemVenta}
 
+          refFiltrarTraslado={this.refFiltrarTraslado}
+          refTraslado={this.refTraslado}
+          traslados={this.state.traslados}
+          handleClearInputTraslado={this.handleClearInputTraslado}
+          handleFilterTraslado={this.handleFilterTraslado}
+          handleSelectItemTraslado={this.handleSelectItemTraslado}
+
           venta={this.state.venta}
+
+          refFiltrarPersona={this.refFiltrarPersona}
+          refPersona={this.refPersona}
+          personas={this.state.personas}
+          handleClearInputPersona={this.handleClearInputPersona}
+          handleFilterPersona={this.handleFilterPersona}
+          handleSelectItemPersona={this.handleSelectItemPersona}
 
           idModalidadTraslado={this.state.idModalidadTraslado}
           handleInputModalidadTraslado={this.handleInputModalidadTraslado}
-
-          refMotivoTraslado={this.refMotivoTraslado}
-          motivoTraslado={this.state.motivoTraslado}
-          handleSelectMotivoTraslado={this.handleSelectMotivoTraslado}
 
           fechaTraslado={this.state.fechaTraslado}
           handleInputFechaTraslado={this.handleInputFechaTraslado}
