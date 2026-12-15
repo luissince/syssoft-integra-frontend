@@ -34,41 +34,7 @@ import { alertKit } from 'alert-kit';
  * @extends CustomComponent
  */
 class EmpresaProceso extends CustomComponent {
-  /**
-   *
-   * Constructor
-   * @param {{loading: boolean}} props
-   * @param {{msgLoading: string}} props
-   * @param {{idEmpresa: string}} props
-   * @param {{documento: string}} props
-   * @param {{razonSocial: string}} props
-   * @param {{nombreEmpresa: string}} props
-   * @param {{email: string}} props
-   * @param {{usuarioSolSunat: string}} props
-   * @param {{claveSolSunat: string}} props
-   * @param {{idApiSunat: string}} props
-   * @param {{claveApiSunat: string}} props
-   * @param {{certificado: string | object}} props
-   * @param {{claveCertificado: string}} props
-   * @param {{logo: object}} props
-   * @param {{image: object}} props
-   * @param {{icon: object}} props
-   * @param {{banners: Array<object>}} props
-   * @param {{numeroWhatsapp: string}} props
-   * @param {{tituloWhatsapp: string}} props
-   * @param {{mensajeWhatsapp: string}} props
-   * @param {{informacion: string}} props
-   * @param {{acercaNosotros: string}} props
-   * @param {{politicasPrivacidad: string}} props
-   * @param {{terminosCondiciones: string}} props
-   * @param {{paginaWeb: string}} props
-   * @param {{youTubePagina: string}} props
-   * @param {{facebookPagina: string}} props
-   * @param {{twitterPagina: string}} props
-   * @param {{instagramPagina: string}} props
-   * @param {{tiktokPagina: string}} props
-   * @param {{idUsuario: string}} props
-   */
+
   constructor(props) {
     super(props);
 
@@ -94,7 +60,7 @@ class EmpresaProceso extends CustomComponent {
       certificadoExpiracion: "",
 
       notaSunat: "",
-      tipoEnvio: false,
+      tipoEnvio: 0,
 
       logo: {
         src: images.noImage,
@@ -205,6 +171,7 @@ class EmpresaProceso extends CustomComponent {
     if (response instanceof SuccessReponse) {
       const empresa = response.data;
 
+
       this.setState({
         idEmpresa: empresa.idEmpresa,
 
@@ -225,7 +192,7 @@ class EmpresaProceso extends CustomComponent {
         certificadoExpiracion: empresa.certificadoExpiracion,
 
         notaSunat: empresa.notaSunat ?? "",
-        tipoEnvio: empresa.tipoEnvio === 1 ? true : false,
+        tipoEnvio: empresa.tipoEnvio,
 
         logo: empresa.rutaLogo ?? { src: images.noImage },
         image: empresa.rutaImage ?? { src: images.noImage },
@@ -994,7 +961,7 @@ class EmpresaProceso extends CustomComponent {
                 <div className="w-full">
                   <Input
                     label="Tipo de envío a Sunat:"
-                    defaultValue={this.state.tipoEnvio ? "Producción" : "Test"}
+                    value={this.state.tipoEnvio === 1 ? "Producción" : "Desarrollo"}
                     readOnly
                   />
                 </div>

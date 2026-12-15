@@ -11,6 +11,7 @@ import SuccessReponse from '../../../../../model/class/response';
 import ErrorResponse from '../../../../../model/class/error-response';
 import {
   comboAlmacen,
+  comboComprobante,
   comboMotivoTraslado,
   comboSucursal,
   createTraslado,
@@ -42,6 +43,7 @@ import {
 } from '../../../../../components/Table';
 import { alertKit } from 'alert-kit';
 import { TIPO_TRASLADO_ENTRE_ALMACENES, TIPO_TRASLADO_ENTRE_SUCURSALES } from '@/model/types/tipo-traslado';
+import { COMPROBANTE_DE_INGRESO, TRASLADO } from '@/model/types/tipo-comprobante';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -62,6 +64,9 @@ class TrasladorCrear extends CustomComponent {
 
       // Atributos principales
       paso: 1,
+
+      idComprobante: '',
+      comprobantes: [],
 
       producto: null,
       cantidad: 0,
@@ -110,6 +115,8 @@ class TrasladorCrear extends CustomComponent {
     this.refTableBody = React.createRef();
 
     // Referencia del formulario principal
+    this.refComprobante = React.createRef();
+
     this.refIdTipoTraslado = React.createRef();
     this.refIdMotivoTraslado = React.createRef();
 
@@ -165,22 +172,49 @@ class TrasladorCrear extends CustomComponent {
     */
 
   async loadingData() {
-    const [almacenes, motivoTraslado, sucursales] = await Promise.all([
+    const [comprobantes, almacenes, motivoTraslado, sucursales] = await Promise.all([
+      this.fetchComprobante(TRASLADO),
       this.fetchComboAlmacen({ idSucursal: this.state.idSucursal }),
       this.fetchComboMotivoTraslado(),
       this.fetchComboSucursal(),
     ]);
+
+    const comprobante = comprobantes.find((item) => item.preferida === 1);
 
     const newSucursal = sucursales.filter(
       (item) => item.idSucursal !== this.state.idSucursal,
     );
 
     await this.setStateAsync({
+      comprobantes,
       almacenes,
+      idComprobante: comprobante.idComprobante ?? '',
       motivoTraslado,
       sucursales: newSucursal,
       initialLoad: false,
     });
+  }
+
+  async fetchComprobante(tipo) {
+    const params = {
+      tipo: tipo,
+      idSucursal: this.state.idSucursal,
+    };
+
+    const response = await comboComprobante(
+      params,
+      this.abortController.signal,
+    );
+
+    if (response instanceof SuccessReponse) {
+      return response.data;
+    }
+
+    if (response instanceof ErrorResponse) {
+      if (response.getType() === CANCELED) return;
+
+      return [];
+    }
   }
 
   async fetchFiltrarProducto(params) {
@@ -280,6 +314,10 @@ class TrasladorCrear extends CustomComponent {
     | que describe el tipo de evento que maneja, como handleInputChange, handleClick, handleSubmission, entre otros. 
     |
     */
+
+  handleSelectComprobante = (event) => {
+    this.setState({ idComprobante: event.target.value });
+  };
 
   //------------------------------------------------------------------------------------------
   // Filtrar producto
@@ -404,6 +442,19 @@ class TrasladorCrear extends CustomComponent {
   };
 
   handleSiguiente = () => {
+    if (isEmpty(this.state.idComprobante)) {
+      alertKit.warning(
+        {
+          title: 'Traslado',
+          message: 'Seleccione un comprobante.',
+        },
+        () => {
+          this.refComprobante.current.focus();
+        },
+      );
+      return;
+    }
+
     if (isEmpty(this.state.idTipoTraslado)) {
       alertKit.warning(
         {
@@ -615,19 +666,23 @@ class TrasladorCrear extends CustomComponent {
     });
 
     if (accept) {
+
+      const idAlmacenOrigen = this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES
+        ? this.state.idAlmacenOrigenInterno
+        : this.state.idAlmacenOrigenExterno;
+
+      const idAlmacenDestino = this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES
+        ? this.state.idAlmacenDestinoInterno
+        : this.state.idAlmacenDestinoExterno;
+
       const data = {
+        idComprobante: this.state.idComprobante,
         idTipoTraslado: this.state.idTipoTraslado,
         idMotivoTraslado: this.state.idMotivoTraslado,
         idSucursalOrigen: this.state.idSucursal,
-        idAlmacenOrigen:
-          this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES
-            ? this.state.idAlmacenOrigenInterno
-            : this.state.idAlmacenOrigenExterno,
+        idAlmacenOrigen: idAlmacenOrigen,
         idSucursalDestino: this.state.idSucursalExterno,
-        idAlmacenDestino:
-          this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES
-            ? this.state.idAlmacenDestinoInterno
-            : this.state.idAlmacenDestinoExterno,
+        idAlmacenDestino: idAlmacenDestino,
         observacion: this.state.observacion,
         idUsuario: this.state.idUsuario,
 
@@ -792,112 +847,120 @@ class TrasladorCrear extends CustomComponent {
         {this.state.paso === 1 && (
           <>
             {/* Mensaje y opciones para el primer paso */}
-            <Row>
-              <Column formGroup={true}>
-                <p>
-                  <i className="bi bi-card-list"></i> Defína alguna opciones
-                  antes de continuar.
-                </p>
-              </Column>
-            </Row>
+            <div className="mb-3">
+              <p>
+                <i className="bi bi-card-list"></i> Defína alguna opciones
+                antes de continuar.
+              </p>
+            </div>
+
+            {/* Comprobante */}
+            <div className="mb-3">
+              <Select
+                group={true}
+                label="Comprobante:"
+                ref={this.refComprobante}
+                value={this.state.idComprobante}
+                onChange={this.handleSelectComprobante}
+              >
+                <option value="">-- Comprobantes --</option>
+                {this.state.comprobantes.map((item, index) => (
+                  <option key={index} value={item.idComprobante}>
+                    {item.nombre + ' (' + item.serie + ')'}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
             {/* Selección del tipo de traslado */}
-            <Row>
-              <Column formGroup={true}>
-                <label>Seleccione el tipo de traslado:</label>
+            <div className="mb-3">
+              <label>Seleccione el tipo de traslado:</label>
 
-                <RadioButton
-                  ref={this.refIdTipoTraslado}
-                  id={TIPO_TRASLADO_ENTRE_ALMACENES}
-                  value={TIPO_TRASLADO_ENTRE_ALMACENES}
-                  name="ckTipoTraslado"
-                  checked={this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES}
-                  onChange={this.handleOptionTipoTraslado}
-                >
-                  Entre almacenes
-                </RadioButton>
+              <RadioButton
+                ref={this.refIdTipoTraslado}
+                id={TIPO_TRASLADO_ENTRE_ALMACENES}
+                value={TIPO_TRASLADO_ENTRE_ALMACENES}
+                name="ckTipoTraslado"
+                checked={this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES}
+                onChange={this.handleOptionTipoTraslado}
+              >
+                Entre almacenes
+              </RadioButton>
 
-                <RadioButton
-                  id={TIPO_TRASLADO_ENTRE_SUCURSALES}
-                  value={TIPO_TRASLADO_ENTRE_SUCURSALES}
-                  name="ckTipoTraslado"
-                  checked={this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_SUCURSALES}
-                  onChange={this.handleOptionTipoTraslado}
-                >
-                  Entre sucursales
-                </RadioButton>
-              </Column>
-            </Row>
+              <RadioButton
+                id={TIPO_TRASLADO_ENTRE_SUCURSALES}
+                value={TIPO_TRASLADO_ENTRE_SUCURSALES}
+                name="ckTipoTraslado"
+                checked={this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_SUCURSALES}
+                onChange={this.handleOptionTipoTraslado}
+              >
+                Entre sucursales
+              </RadioButton>
+            </div>
 
             {/* Selección el motivo de traslado */}
-            <Row>
-              <Column formGroup={true}>
-                <Select
-                  label={'Seleccione el motivo del traslado:'}
-                  ref={this.refIdMotivoTraslado}
-                  value={this.state.idMotivoTraslado}
-                  onChange={this.handleSelectMotivojuste}
-                >
-                  <option value="">-- Motivo traslado --</option>
-                  {this.state.motivoTraslado.map((item, index) => (
-                    <option key={index} value={item.idMotivoTraslado}>
-                      {item.nombre}
-                    </option>
-                  ))}
-                </Select>
-              </Column>
-            </Row>
+            <div className="mb-3">
+              <Select
+                label={'Seleccione el motivo del traslado:'}
+                ref={this.refIdMotivoTraslado}
+                value={this.state.idMotivoTraslado}
+                onChange={this.handleSelectMotivojuste}
+              >
+                <option value="">-- Motivo traslado --</option>
+                {this.state.motivoTraslado.map((item, index) => (
+                  <option key={index} value={item.idMotivoTraslado}>
+                    {item.nombre}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
             {
               // Verificar si el tipo de ajuste es 'TT0001'
               this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES && (
                 <>
                   {/* Selección el almacen de origen */}
-                  <Row>
-                    <Column formGroup={true}>
-                      <Select
-                        label={'Seleccione el almacen de origen:'}
-                        ref={this.refIdAlmacenOriginInterno}
-                        value={this.state.idAlmacenOrigenInterno}
-                        onChange={this.handleSelectAlmacenOrigenInterno}
-                      >
-                        <option value="">-- Almacen --</option>
-                        {this.state.almacenesOrigenInterno.map(
-                          (item, index) => {
-                            return (
-                              <option key={index} value={item.idAlmacen}>
-                                {item.nombre}
-                              </option>
-                            );
-                          },
-                        )}
-                      </Select>
-                    </Column>
-                  </Row>
+                  <div className="mb-3">
+                    <Select
+                      label={'Seleccione el almacen de origen:'}
+                      ref={this.refIdAlmacenOriginInterno}
+                      value={this.state.idAlmacenOrigenInterno}
+                      onChange={this.handleSelectAlmacenOrigenInterno}
+                    >
+                      <option value="">-- Almacen --</option>
+                      {this.state.almacenesOrigenInterno.map(
+                        (item, index) => {
+                          return (
+                            <option key={index} value={item.idAlmacen}>
+                              {item.nombre}
+                            </option>
+                          );
+                        },
+                      )}
+                    </Select>
+                  </div>
 
                   {/* Selección el almacen de destino */}
-                  <Row>
-                    <Column formGroup={true}>
-                      <Select
-                        label={'Seleccione el almacen de destino:'}
-                        ref={this.refIdAlmacenDesitnoInterno}
-                        value={this.state.idAlmacenDestinoInterno}
-                        onChange={this.handleSelectAlmacenDestinoInterno}
-                        disabled
-                      >
-                        <option value="">-- Almacen --</option>
-                        {this.state.almacenesDestinoInterno.map(
-                          (item, index) => {
-                            return (
-                              <option key={index} value={item.idAlmacen}>
-                                {item.nombre}
-                              </option>
-                            );
-                          },
-                        )}
-                      </Select>
-                    </Column>
-                  </Row>
+                  <div className="mb-3">
+                    <Select
+                      label={'Seleccione el almacen de destino:'}
+                      ref={this.refIdAlmacenDesitnoInterno}
+                      value={this.state.idAlmacenDestinoInterno}
+                      onChange={this.handleSelectAlmacenDestinoInterno}
+                      disabled
+                    >
+                      <option value="">-- Almacen --</option>
+                      {this.state.almacenesDestinoInterno.map(
+                        (item, index) => {
+                          return (
+                            <option key={index} value={item.idAlmacen}>
+                              {item.nombre}
+                            </option>
+                          );
+                        },
+                      )}
+                    </Select>
+                  </div>
                 </>
               )
             }
@@ -906,275 +969,256 @@ class TrasladorCrear extends CustomComponent {
               // Verificar si el tipo de ajuste es 'TT0002'
               this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_SUCURSALES && (
                 <>
-                  <Row>
-                    <Column formGroup={true}>
-                      <p>
-                        <i className="bi bi-arrow-bar-down"></i> Almacen de
-                        origin
-                      </p>
-                    </Column>
-                  </Row>
+                  <div className="mb-3">
+                    <p>
+                      <i className="bi bi-arrow-bar-down"></i> Almacen de
+                      origin
+                    </p>
+                  </div>
 
                   {/* Selección el almacen de origen */}
-                  <Row>
-                    <Column formGroup={true}>
-                      <Select
-                        label={'Seleccione el almacen:'}
-                        ref={this.refIdAlmacenOrigenExterno}
-                        value={this.state.idAlmacenOrigenExterno}
-                        onChange={this.handleSelectAlmacenOrigenExterno}
-                      >
-                        <option value="">-- Almacen --</option>
-                        {this.state.almacenes.map((item, index) => (
-                          <option key={index} value={item.idAlmacen}>
-                            {item.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </Column>
-                  </Row>
+                  <div className="mb-3">
+                    <Select
+                      label={'Seleccione el almacen:'}
+                      ref={this.refIdAlmacenOrigenExterno}
+                      value={this.state.idAlmacenOrigenExterno}
+                      onChange={this.handleSelectAlmacenOrigenExterno}
+                    >
+                      <option value="">-- Almacen --</option>
+                      {this.state.almacenes.map((item, index) => (
+                        <option key={index} value={item.idAlmacen}>
+                          {item.nombre}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
 
-                  <Row>
-                    <Column formGroup={true}>
-                      <p>
-                        <i className="bi bi-arrow-bar-right"></i> Sucural y
-                        almacen de destino
-                      </p>
-                    </Column>
-                  </Row>
+                  <div className="mb-3">
+                    <p>
+                      <i className="bi bi-arrow-bar-right"></i> Sucural y
+                      almacen de destino
+                    </p>
+                  </div>
 
                   {/* Selección la sucursal */}
-                  <Row>
-                    <Column className="col-md-6 col-12" formGroup={true}>
-                      <Select
-                        label={'Seleccione la sucursal:'}
-                        ref={this.refIdSucursalExterno}
-                        value={this.state.idSucursalExterno}
-                        onChange={this.handleSelectSucursalExterno}
-                      >
-                        <option value="">-- Sucursal --</option>
-                        {this.state.sucursales.map((item, index) => (
-                          <option key={index} value={item.idSucursal}>
-                            {item.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </Column>
+                  <div className="mb-3">
+                    <Select
+                      label={'Seleccione la sucursal:'}
+                      ref={this.refIdSucursalExterno}
+                      value={this.state.idSucursalExterno}
+                      onChange={this.handleSelectSucursalExterno}
+                    >
+                      <option value="">-- Sucursal --</option>
+                      {this.state.sucursales.map((item, index) => (
+                        <option key={index} value={item.idSucursal}>
+                          {item.nombre}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
 
-                    <Column className="col-md-6 col-12" formGroup={true}>
-                      <Select
-                        label={'Seleccione el almacen:'}
-                        ref={this.refIdAlmacenDestinoExterno}
-                        value={this.state.idAlmacenDestinoExterno}
-                        onChange={this.handleSelectAlmacenDestinoExterno}
-                        disabled
-                      >
-                        <option value="">-- Almacen --</option>
-                        {this.state.almacenesExterno.map((item, index) => (
-                          <option key={index} value={item.idAlmacen}>
-                            {item.nombre}
-                          </option>
-                        ))}
-                      </Select>
-                    </Column>
-                  </Row>
+                  <div className="mb-3">
+                    <Select
+                      label={'Seleccione el almacen:'}
+                      ref={this.refIdAlmacenDestinoExterno}
+                      value={this.state.idAlmacenDestinoExterno}
+                      onChange={this.handleSelectAlmacenDestinoExterno}
+                      disabled
+                    >
+                      <option value="">-- Almacen --</option>
+                      {this.state.almacenesExterno.map((item, index) => (
+                        <option key={index} value={item.idAlmacen}>
+                          {item.nombre}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
                 </>
               )
             }
 
             {/* Botones de navegación */}
-            <Row>
-              <Column formGroup={true}>
-                <Button className="btn-info" onClick={this.handleSiguiente}>
-                  <i className="fa fa-arrow-right"></i> Siguiente
-                </Button>{' '}
-                <Button
-                  className="btn-outline-danger"
-                  onClick={() => this.props.history.goBack()}
-                >
-                  <i className="fa fa-close"></i> Cancelar
-                </Button>
-              </Column>
-            </Row>
+            <div className="flex flex-col md:flex-row gap-3">
+              <Button className="btn-info" onClick={this.handleSiguiente}>
+                <i className="fa fa-arrow-right"></i> Siguiente
+              </Button>
+              <Button
+                className="btn-outline-danger"
+                onClick={() => this.props.history.goBack()}
+              >
+                <i className="fa fa-close"></i> Cancelar
+              </Button>
+            </div>
           </>
         )}
 
         {/* Condición para renderizar contenido específico según el estado 'paso' */}
         {this.state.paso === 2 && (
           <>
-            <Row>
-              <Column formGroup={true}>
-                <TableResponsive>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
-                          Tipo de Traslado:
-                        </TableHead>
-                        <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                          {this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES ? (
-                            <span>Entre almacenes</span>
-                          ) : (
-                            <span>Entre sucursales</span>
-                          )}
-                        </TableHead>
-                      </TableRow>
-                      {this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES && (
-                        <>
-                          <TableRow>
-                            <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
-                              Motivo ajuste:
-                            </TableHead>
-                            <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                              {this.state.nombreMotivoAjuste}
-                            </TableHead>
-                          </TableRow>
+            <div className="mb-3">
+              <TableResponsive>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
+                        Tipo de Traslado:
+                      </TableHead>
+                      <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
+                        {this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES ? (
+                          <span>Entre almacenes</span>
+                        ) : (
+                          <span>Entre sucursales</span>
+                        )}
+                      </TableHead>
+                    </TableRow>
+                    {this.state.idTipoTraslado === TIPO_TRASLADO_ENTRE_ALMACENES && (
+                      <>
+                        <TableRow>
+                          <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
+                            Motivo ajuste:
+                          </TableHead>
+                          <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
+                            {this.state.nombreMotivoAjuste}
+                          </TableHead>
+                        </TableRow>
 
-                          <TableRow>
-                            <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
-                              Almacen de Origen:
-                            </TableHead>
-                            <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                              {this.state.nombreAlmacenOrigenInterno}
-                            </TableHead>
-                          </TableRow>
+                        <TableRow>
+                          <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
+                            Almacen de Origen:
+                          </TableHead>
+                          <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
+                            {this.state.nombreAlmacenOrigenInterno}
+                          </TableHead>
+                        </TableRow>
 
-                          <TableRow>
-                            <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
-                              Almacen de Destino:
-                            </TableHead>
-                            <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                              {this.state.nombreAlmacenDestinoInterno}
-                            </TableHead>
-                          </TableRow>
-                        </>
-                      )}
-                      {this.state.idTipoTraslado === 'TT0002' && (
-                        <>
-                          <TableRow>
-                            <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
-                              Almacen de Origen:
-                            </TableHead>
-                            <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                              {this.state.nombreAlmacenOriginExterno}
-                            </TableHead>
-                          </TableRow>
+                        <TableRow>
+                          <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
+                            Almacen de Destino:
+                          </TableHead>
+                          <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
+                            {this.state.nombreAlmacenDestinoInterno}
+                          </TableHead>
+                        </TableRow>
+                      </>
+                    )}
+                    {this.state.idTipoTraslado === 'TT0002' && (
+                      <>
+                        <TableRow>
+                          <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
+                            Almacen de Origen:
+                          </TableHead>
+                          <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
+                            {this.state.nombreAlmacenOriginExterno}
+                          </TableHead>
+                        </TableRow>
 
-                          <TableRow>
-                            <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
-                              Sucursal de Destino:
-                            </TableHead>
-                            <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                              {this.state.nombreSucursalExterno}
-                            </TableHead>
-                          </TableRow>
+                        <TableRow>
+                          <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
+                            Sucursal de Destino:
+                          </TableHead>
+                          <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
+                            {this.state.nombreSucursalExterno}
+                          </TableHead>
+                        </TableRow>
 
-                          <TableRow>
-                            <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
-                              Almacen de Destino:
-                            </TableHead>
-                            <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
-                              {this.state.nombreAlmacenDestinoExterno}
-                            </TableHead>
-                          </TableRow>
-                        </>
-                      )}
-                    </TableHeader>
-                  </Table>
-                </TableResponsive>
-              </Column>
-            </Row>
+                        <TableRow>
+                          <TableHead className="table-secondary w-20 p-1 font-weight-normal ">
+                            Almacen de Destino:
+                          </TableHead>
+                          <TableHead className="table-light border-bottom w-75 pl-2 pr-2 pt-1 pb-1 font-weight-normal">
+                            {this.state.nombreAlmacenDestinoExterno}
+                          </TableHead>
+                        </TableRow>
+                      </>
+                    )}
+                  </TableHeader>
+                </Table>
+              </TableResponsive>
+            </div>
 
-            <Row>
-              <Column>
-                <SearchInput
-                  ref={this.refProducto}
-                  autoFocus={true}
-                  label={'Filtrar por el código o nombre del producto:'}
-                  placeholder="Filtrar productos..."
-                  refValue={this.refValueProducto}
-                  data={this.state.productos}
-                  handleClearInput={this.handleClearInputProducto}
-                  handleFilter={this.handleFilterProducto}
-                  handleSelectItem={this.handleSelectItemProducto}                
-                  renderItem={(value) => (
-                    <div className="d-flex align-items-center">
-                      <Image
-                        default={images.noImage}
-                        src={value.imagen}
-                        alt={value.nombre}
-                        width={60}
-                      />
+            <div className="mb-3">
+              <SearchInput
+                ref={this.refProducto}
+                autoFocus={true}
+                label={'Filtrar por el código o nombre del producto:'}
+                placeholder="Filtrar productos..."
+                refValue={this.refValueProducto}
+                data={this.state.productos}
+                handleClearInput={this.handleClearInputProducto}
+                handleFilter={this.handleFilterProducto}
+                handleSelectItem={this.handleSelectItemProducto}
+                renderItem={(value) => (
+                  <div className="d-flex align-items-center">
+                    <Image
+                      default={images.noImage}
+                      src={value.imagen}
+                      alt={value.nombre}
+                      width={60}
+                    />
 
-                      <div className="ml-2">
-                        {value.codigo}
-                        <br />
-                        {value.nombre} <small>({value.categoria})</small>
-                      </div>
+                    <div className="ml-2">
+                      {value.codigo}
+                      <br />
+                      {value.nombre} <small>({value.categoria})</small>
                     </div>
-                  )}
-                />
-              </Column>
-            </Row>
+                  </div>
+                )}
+              />
+            </div>
 
-            <Row>
-              <Column formGroup={true}>
-                <Input
-                  label={"Ingrese alguna descripción para saber el motivo del traslado:"}
-                  placeholder="Ingrese una observación"
-                  value={this.state.observacion}
-                  onChange={this.handleInputObservacion}
-                />
-              </Column>
-            </Row>
+            <div className="mb-3">
+              <Input
+                label={"Ingrese alguna descripción para saber el motivo del traslado:"}
+                placeholder="Ingrese una observación"
+                value={this.state.observacion}
+                onChange={this.handleInputObservacion}
+              />
+            </div>
 
-            <Row>
-              <Column>
-                <TableResponsive>
-                  <TableTitle>Lista de productos:</TableTitle>
-                  <Table className="table-striped table-bordered rounded">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead width="5%">Quitar</TableHead>
-                        <TableHead width="10%">Imagen</TableHead>
-                        <TableHead width="30%">Clave/Nombre</TableHead>
-                        <TableHead width="15%">Cantidad</TableHead>
-                        <TableHead width="15%">Almacen Origen</TableHead>
-                        <TableHead width="15%">Almacen Destino</TableHead>
-                        <TableHead width="15%">Medida</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody ref={this.refTableBody}>
-                      {this.generateBody()}
-                    </TableBody>
-                  </Table>
-                </TableResponsive>
-              </Column>
-            </Row>
+            <div className="mb-3">
+              <TableResponsive>
+                <TableTitle>Lista de productos:</TableTitle>
+                <Table className="table-striped table-bordered rounded">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead width="5%">Quitar</TableHead>
+                      <TableHead width="10%">Imagen</TableHead>
+                      <TableHead width="30%">Clave/Nombre</TableHead>
+                      <TableHead width="15%">Cantidad</TableHead>
+                      <TableHead width="15%">Almacen Origen</TableHead>
+                      <TableHead width="15%">Almacen Destino</TableHead>
+                      <TableHead width="15%">Medida</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody ref={this.refTableBody}>
+                    {this.generateBody()}
+                  </TableBody>
+                </Table>
+              </TableResponsive>
+            </div>
 
             {/* Sección de botones de acción */}
-            <Row>
-              <Column>
-                <Button className="btn-success" onClick={this.handleSave}>
-                  <i className="fa fa-save"></i> Guardar
-                </Button>{' '}
-                <Button className="btn-outline-light" onClick={this.handleBack}>
-                  <i className="fa fa-arrow-left"></i> Atras
-                </Button>{' '}
-                <Button
-                  className="btn-outline-light"
-                  onClick={this.handleClear}
-                >
-                  <i className="fa fa-refresh"></i> Limpiar
-                </Button>{' '}
-                <Button
-                  className="btn-outline-danger"
-                  onClick={() => this.props.history.goBack()}
-                >
-                  <i className="fa fa-close"></i> Cancelar
-                </Button>
-              </Column>
-            </Row>
+
+            <div className="flex flex-col md:flex-row gap-3">
+              <Button className="btn-success" onClick={this.handleSave}>
+                <i className="fa fa-save"></i> Guardar
+              </Button>
+              <Button className="btn-outline-light" onClick={this.handleBack}>
+                <i className="fa fa-arrow-left"></i> Atras
+              </Button>
+              <Button
+                className="btn-outline-light"
+                onClick={this.handleClear}
+              >
+                <i className="fa fa-refresh"></i> Limpiar
+              </Button>
+              <Button
+                className="btn-outline-danger"
+                onClick={() => this.props.history.goBack()}
+              >
+                <i className="fa fa-close"></i> Cancelar
+              </Button>
+            </div>
           </>
         )}
       </ContainerWrapper>

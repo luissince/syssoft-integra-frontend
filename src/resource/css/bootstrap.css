@@ -3409,6 +3409,7 @@ select.form-control[multiple] {
 
 textarea.form-control {
   height: auto;
+  min-height: calc(1.5em + 0.992rem + 2px);
 }
 
 .form-group {

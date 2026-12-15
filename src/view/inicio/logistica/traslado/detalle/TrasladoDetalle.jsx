@@ -2,6 +2,7 @@ import {
   formatTime,
   rounded,
   isText,
+  formatNumberWithZeros,
 } from '../../../../../helper/utils.helper';
 import ContainerWrapper from '../../../../../components/Container';
 import CustomComponent from '@/components/CustomComponent';
@@ -190,6 +191,11 @@ class TrasladoDetalle extends CustomComponent {
               }
             },
             {
+              label: 'Comprobante', value: () => {
+                return cabecera.comprobante + '  ' + cabecera.serie + '-' + formatNumberWithZeros(cabecera.numeracion);
+              }
+            },
+            {
               label: 'Tipo Traslado', value: () => {
                 return cabecera.tipo
               }
@@ -235,7 +241,7 @@ class TrasladoDetalle extends CustomComponent {
   }
 
   renderDetalles() {
-    const { loading, cabecera, detalles } = this.state;
+    const { loading, detalles } = this.state;
 
     if (loading) return null;
 
@@ -260,13 +266,14 @@ class TrasladoDetalle extends CustomComponent {
                   <tr key={index} className="hover:bg-gray-50">
                     <td className="p-4 text-center">{item.id}</td>
                     <td className="p-4 text-center">
-                      <Image
-                        default={images.noImage}
-                        src={item.imagen}
-                        alt={item.producto}
-                        width={80}
-                        className="mx-auto rounded border border-gray-200"
-                      />
+                      <div className="max-w-24 aspect-square relative flex items-center justify-center overflow-hidden border border-gray-200 rounded">
+                        <Image
+                          default={images.noImage}
+                          src={item.imagen}
+                          alt={item.producto}
+                          overrideClass="max-w-full max-h-full w-auto h-auto object-contain block"
+                        />
+                      </div>
                     </td>
                     <td className="p-4">
                       <p className="font-mono text-sm text-gray-500">{item.codigo}</p>

@@ -1,8 +1,9 @@
+import Image from "@/components/Image";
 import Input from "@/components/Input";
 import RadioButton from "@/components/RadioButton";
 import SearchInput from "@/components/SearchInput";
 import Select from "@/components/Select";
-import { Badge } from "@/components/ui/badge";
+import { images } from "@/helper";
 import { isEmpty, keyNumberFloat } from "@/helper/utils.helper";
 import { MODALIDAD_TRASLADO } from "@/model/types/modalidad-traslado";
 import { MOTIVO_TRASLADO } from "@/model/types/motivo-traslado";
@@ -13,31 +14,45 @@ interface FormProps {
     refFiltrarVenta: any;
     refVenta: React.RefObject<SearchInput>;
     ventas: Array<any>;
-    handleClearInputVenta: any;
-    handleFilterVenta: any;
-    handleSelectItemVenta: any;
+    handleClearInputVenta: () => void;
+    handleFilterVenta: () => Promise<void>;
+    handleSelectItemVenta: () => void;
+
+    refFiltrarTraslado: any,
+    refTraslado: React.RefObject<SearchInput>,
+    traslados: Array<any>,
+    handleClearInputTraslado: () => void,
+    handleFilterTraslado: () => Promise<void>,
+    handleSelectItemTraslado: () => void,
 
     refComprobante?: React.RefObject<HTMLSelectElement>;
     comprobantes?: Array<any>;
     idComprobante?: any;
-    handleSelectComprobante?: any;
+    handleSelectComprobante?: () => void;
 
     venta: any;
 
+    refFiltrarPersona: any,
+    refPersona: React.RefObject<SearchInput>,
+    personas: Array<any>,
+    handleClearInputPersona: () => void,
+    handleFilterPersona: () => Promise<void>,
+    handleSelectItemPersona: () => void,
+
     idModalidadTraslado: string;
-    handleInputModalidadTraslado: any;
+    handleInputModalidadTraslado: () => void;
 
     refMotivoTraslado: React.RefObject<HTMLSelectElement>;
     motivoTraslado: Array<any>;
-    handleSelectMotivoTraslado: any;
+    handleSelectMotivoTraslado: () => void;
 
     fechaTraslado: string;
-    handleInputFechaTraslado: any;
+    handleInputFechaTraslado: () => void;
 
     refTipoPeso: React.RefObject<HTMLSelectElement>;
     idTipoPeso: string;
     tipoPeso: Array<any>;
-    handleSelectTipoPeso: any;
+    handleSelectTipoPeso: () => void;
 
     refPeso: React.RefObject<HTMLInputElement>;
     peso: string;
@@ -47,60 +62,63 @@ interface FormProps {
     disabledPublica: boolean;
     refFiltrarVehiculo: React.RefObject<HTMLInputElement>;
     vehiculos: Array<any>;
-    handleClearInputVehiculo: any;
-    handleFilterVehiculo: any;
-    handleSelectItemVehiculo: any;
+    handleClearInputVehiculo: () => void;
+    handleFilterVehiculo: () => {};
+    handleSelectItemVehiculo: () => void;
 
     refConductor: React.RefObject<SearchInput>;
     refFiltrarConductor: React.RefObject<HTMLInputElement>;
     conductores: Array<any>;
-    handleClearInputConductor: any;
-    handleFilterConductor: any;
-    handleSelectItemConductor: any;
+    handleClearInputConductor: () => void;
+    handleFilterConductor: () => {};
+    handleSelectItemConductor: () => void;
 
     refConductorPublico: React.RefObject<SearchInput>;
     disabledPrivado: boolean;
     refFiltrarConductorPublico: React.RefObject<HTMLInputElement>;
     conductoresPublico: Array<any>;
-    handleClearInputConductorPublico: any;
-    handleFilterConductorPublico: any;
-    handleSelectItemConductorPublico: any;
+    handleClearInputConductorPublico: () => void;
+    handleFilterConductorPublico: () => {};
+    handleSelectItemConductorPublico: () => void;
 
     refCodigoAnexoPartida: React.RefObject<HTMLInputElement>;
     codigoAnexoPartida: string;
-    handleInputCodigoAnexoPartida: any;
+    handleInputCodigoAnexoPartida: () => void;
 
     refDireccionPartida: React.RefObject<HTMLInputElement>;
     direccionPartida: string;
-    handleInputDireccionPartida: any;
+    handleInputDireccionPartida: () => void;
 
     refUbigeoPartida: React.RefObject<SearchInput>;
     refFiltrarUbigeoPartida: React.RefObject<HTMLInputElement>;
     ubigeosPartida: Array<any>;
-    handleClearInputaUbigeoPartido: any;
-    handleFilterUbigeoPartido: any;
-    handleSelectItemUbigeoPartido: any;
+    handleClearInputaUbigeoPartido: () => void;
+    handleFilterUbigeoPartido: () => {};
+    handleSelectItemUbigeoPartido: () => void;
 
     refCodigoAnexoLlegada: React.RefObject<HTMLInputElement>;
     codigoAnexoLlegada: string;
-    handleInputCodigoAnexoLlegada: any;
+    handleInputCodigoAnexoLlegada: () => void;
 
     refDireccionLlegada: React.RefObject<HTMLInputElement>;
     direccionLlegada: string;
-    handleInputDireccionLlegada: any;
+    handleInputDireccionLlegada: () => void;
 
     refUbigeoLlegada: React.RefObject<SearchInput>;
     refFiltrarUbigeoLlegada: React.RefObject<HTMLInputElement>;
     ubigeosLlegada: Array<any>;
-    handleClearInputaUbigeoLlegada: any;
-    handleFilterUbigeoLlegada: any;
-    handleSelectItemUbigeoLlegada: any;
+    handleClearInputaUbigeoLlegada: () => void;
+    handleFilterUbigeoLlegada: () => Promise<void>;
+    handleSelectItemUbigeoLlegada: () => void;
 
     detalles: Array<any>;
 }
 
 const Form = ({
+    refMotivoTraslado,
     idMotivoTraslado,
+    motivoTraslado,
+    handleSelectMotivoTraslado,
 
     refFiltrarVenta,
     refVenta,
@@ -109,6 +127,13 @@ const Form = ({
     handleFilterVenta,
     handleSelectItemVenta,
 
+    refFiltrarTraslado,
+    refTraslado,
+    traslados,
+    handleClearInputTraslado,
+    handleFilterTraslado,
+    handleSelectItemTraslado,
+
     refComprobante,
     comprobantes,
     idComprobante,
@@ -116,12 +141,15 @@ const Form = ({
 
     venta,
 
+    refFiltrarPersona,
+    refPersona,
+    personas,
+    handleClearInputPersona,
+    handleFilterPersona,
+    handleSelectItemPersona,
+
     idModalidadTraslado,
     handleInputModalidadTraslado,
-
-    refMotivoTraslado,
-    motivoTraslado,
-    handleSelectMotivoTraslado,
 
     fechaTraslado,
     handleInputFechaTraslado,
@@ -194,44 +222,82 @@ const Form = ({
         <>
             {/* ===================== 1 ======================= */}
             <h6>
-                <span className="badge badge-primary">-</span> Guía
+                <span className="badge badge-primary">-</span> Motivo Traslado
             </h6>
 
             <div className="dropdown-divider"></div>
 
-            <div>
-                {
-                    idMotivoTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA ?
-                        <div className="mb-3">
-                            <Badge variant="outline" className="text-sm bg-primary text-white">Ligado a un traslado</Badge>
-                        </div>
-                        :
-                        <SearchInput
-                            ref={refVenta}
-                            autoFocus={true}
-                            label={
-                                <label>
-                                    Filtrar Venta: <i className="fa fa-asterisk text-danger small"></i>
-                                </label>
-                            }
-                            placeholder="Ejm: B001, 1, F001..."
-                            refValue={refFiltrarVenta}
-                            data={ventas}
-                            handleClearInput={handleClearInputVenta}
-                            handleFilter={handleFilterVenta}
-                            handleSelectItem={handleSelectItemVenta}
-                            renderItem={(value) => (
-                                <>
-                                    <span>
-                                        {value.nombreComprobante} {value.serie}-{value.numeracion}
-                                    </span>
-                                    {' / '}
-                                    <span>{value.informacion}</span>
-                                </>
-                            )}
-                        />
-                }
+            <div className="flex flex-col mb-3">
+                <Select
+                    label={
+                        <label>
+                            Motivo: <i className="fa fa-asterisk text-danger small"></i>
+                        </label>
+                    }
+                    ref={refMotivoTraslado}
+                    value={idMotivoTraslado}
+                    onChange={handleSelectMotivoTraslado}
+                >
+                    <option value="0">-- Seleccione motivo de traslado --</option>
+                    {motivoTraslado.map((item, index) => (
+                        <option key={index} value={item.idMotivoTraslado}>
+                            {item.nombre}
+                        </option>
+                    ))}
+                </Select>
             </div>
+
+
+            {
+                idMotivoTraslado === MOTIVO_TRASLADO.VENTA &&
+                <SearchInput
+                    ref={refVenta}
+                    autoFocus={true}
+                    label={
+                        <label>
+                            Filtrar venta: <i className="fa fa-asterisk text-danger small"></i>
+                        </label>
+                    }
+                    placeholder="Ejm: B001, 1, F001..."
+                    refValue={refFiltrarVenta}
+                    data={ventas}
+                    handleClearInput={handleClearInputVenta}
+                    handleFilter={handleFilterVenta}
+                    handleSelectItem={handleSelectItemVenta}
+                    renderItem={(value) => (
+                        <>
+                            <span>
+                                {value.comprobante.nombre} {value.comprobante.serie}-{value.comprobante.numeracion}
+                            </span>
+                        </>
+                    )}
+                />
+            }
+
+            {
+                idMotivoTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA && <SearchInput
+                    ref={refTraslado}
+                    autoFocus={true}
+                    label={
+                        <label>
+                            Filtrar traslado: <i className="fa fa-asterisk text-danger small"></i>
+                        </label>
+                    }
+                    placeholder="Ejm: T001, 1, T002..."
+                    refValue={refFiltrarTraslado}
+                    data={traslados}
+                    handleClearInput={handleClearInputTraslado}
+                    handleFilter={handleFilterTraslado}
+                    handleSelectItem={handleSelectItemTraslado}
+                    renderItem={(value) => (
+                        <>
+                            <span>
+                                {value.comprobante.nombre} {value.comprobante.serie}-{value.comprobante.numeracion}
+                            </span>
+                        </>
+                    )}
+                />
+            }
 
             {/* Sección del comprobante */}
             {
@@ -266,18 +332,22 @@ const Form = ({
             <div className="dropdown-divider"></div>
 
             <div className="mb-3">
-                <Input
+                <SearchInput
+                    ref={refPersona}
                     label={
                         <label>
                             Selecciona un Cliente: <i className="fa fa-asterisk text-danger small"></i>
                         </label>
                     }
-                    value={
-                        venta
-                            ? `${venta.documento} - ${venta.informacion}`
-                            : ''
-                    }
-                    disabled
+                    placeholder="Filtrar clientes..."
+                    refValue={refFiltrarPersona}
+                    data={personas}
+                    handleClearInput={handleClearInputPersona}
+                    handleFilter={handleFilterPersona}
+                    handleSelectItem={handleSelectItemPersona}
+                    renderItem={(value) => (
+                        <>{value.documento + ' - ' + value.informacion}</>
+                    )}
                 />
             </div>
 
@@ -322,27 +392,6 @@ const Form = ({
             <div className="dropdown-divider"></div>
 
             <div className="flex flex-col md:flex-row gap-3 mb-3">
-                <div className="w-full">
-                    <Select
-                        label={
-                            <label>
-                                Motivo del traslado:{' '}
-                                <i className="fa fa-asterisk text-danger small"></i>
-                            </label>
-                        }
-                        ref={refMotivoTraslado}
-                        value={idMotivoTraslado}
-                        onChange={handleSelectMotivoTraslado}
-                    >
-                        <option value="0">-- Seleccione motivo de traslado --</option>
-                        {motivoTraslado.map((item, index) => (
-                            <option key={index} value={item.idMotivoTraslado}>
-                                {item.nombre}
-                            </option>
-                        ))}
-                    </Select>
-                </div>
-
                 <div className="w-full">
                     <Input
                         label={
@@ -396,8 +445,7 @@ const Form = ({
 
             {/* Sección de datos del vehículo */}
             <h6>
-                <span className="badge badge-primary">5</span> Datos del Transporte
-                Privado
+                <span className="badge badge-primary">-</span> Datos del Transporte Privado
             </h6>
 
             <div className="dropdown-divider"></div>
@@ -426,14 +474,6 @@ const Form = ({
                     )}
                 />
             </div>
-
-            {/* ===================== 6 ======================= */}
-            <h6>
-                <span className="badge badge-primary">-</span> Datos del Conductor
-                Privado
-            </h6>
-
-            <div className="dropdown-divider"></div>
 
             <div className="flex flex-col gap-3">
                 <SearchInput
@@ -648,6 +688,9 @@ const Form = ({
                             <th className="w-[5%] px-4 py-3 text-center font-semibold">
                                 #
                             </th>
+                            <th className="w-[15%] px-4 py-3 text-center font-semibold">
+                                Imagen
+                            </th>
                             <th className="w-[15%] px-4 py-3 text-left font-semibold">
                                 Código
                             </th>
@@ -682,6 +725,19 @@ const Form = ({
                                         >
                                             <td className="px-4 py-3 text-center text-gray-400">
                                                 {index + 1}
+                                            </td>
+
+                                            <td className="px-4 py-3 font-medium text-gray-700">
+                                                <div className="w-full flex justify-center items-center">
+                                                    <div className="max-w-24 aspect-square relative flex items-center justify-center overflow-hidden border border-gray-200 rounded">
+                                                        <Image
+                                                            default={images.noImage}
+                                                            src={item.imagen}
+                                                            alt={item.producto}
+                                                            overrideClass="max-w-full max-h-full w-auto h-auto object-contain block"
+                                                        />
+                                                    </div>
+                                                </div>
                                             </td>
 
                                             <td className="px-4 py-3 font-medium text-gray-700">
