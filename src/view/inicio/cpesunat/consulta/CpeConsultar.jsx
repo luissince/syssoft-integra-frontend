@@ -1,8 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import {
-  guId,
-  isEmpty,
+  validateMany,
 } from '../../../../helper/utils.helper';
 import { connect } from 'react-redux';
 import ContainerWrapper from '../../../../components/Container';
@@ -23,6 +22,7 @@ import { alertKit } from 'alert-kit';
 import CustomComponent from '@/components/CustomComponent';
 import Input from '@/components/Input';
 import { exportFileAsync } from '@/redux/fileExportSlice';
+import { CANCELED } from '@/model/types/types';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -59,88 +59,81 @@ class CpeElectronicos extends CustomComponent {
     this.refTipo = React.createRef();
     this.refSerie = React.createRef();
     this.refCorrelativo = React.createRef();
+
+    this.abortController = null;
   }
 
   componentDidMount() {
     this.loadData();
   }
 
+  componentWillUnmount() {
+    this.abortController?.abort();
+  }
+
   loadData = async () => {
-    const respsonse = await loadEmpresa();
+    this.abortController = new AbortController();
 
-    if (respsonse instanceof SuccessReponse) {
-      await this.setStateAsync({
-        ruc: respsonse.data.documento,
-        usuario: respsonse.data.usuarioSolSunat,
-        clave: respsonse.data.claveSolSunat,
+    const { success, data, message, type } = await loadEmpresa(this.abortController.signal);
 
-        msgLoading: false,
+    if (!success) {
+      if (type === CANCELED) return;
+
+      return alertKit.warning({
+        title: "Cpe Consultar",
+        message
       });
-
-      this.refTipo.current.focus();
     }
+
+    if (this.abortController.signal.aborted) return;
+
+    await this.setStateAsync({
+      ruc: data.documento,
+      usuario: data.usuarioSolSunat,
+      clave: data.claveSolSunat,
+
+      msgLoading: false,
+    });
+
+    this.refTipo.current.focus();
   };
 
   onEventConsultarEstado = async () => {
-    if (isEmpty(this.state.ruc)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+
+    const valid = await validateMany([
+      {
+        value: this.state.ruc,
         message: 'Ingrese el número ruc de la empresa.',
-      }, () => {
-        this.refRuc.current.focus();
-      });
-      return;
-    }
-
-    if (isEmpty(this.state.usuario)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+        ref: this.refRuc
+      },
+      {
+        value: this.state.usuario,
         message: 'El campo usuario es requerido.',
-      }, () => {
-        this.refUsuario.current.focus();
-      });
-      return;
-    }
-
-    if (isEmpty(this.state.clave)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+        ref: this.refUsuario
+      },
+      {
+        value: this.state.clave,
         message: 'El campo contraseña es requerido.',
-      }, () => {
-        this.refClave.current.focus();
-      });
-      return;
-    }
-
-    if (isEmpty(this.state.tipo)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+        ref: this.refClave
+      },
+      {
+        value: this.state.tipo,
         message: 'Seleccione tipo de documento.',
-      }, () => {
-        this.refTipo.current.focus();
-      });
-      return;
-    }
-
-    if (isEmpty(this.state.serie)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+        ref: this.refTipo
+      },
+      {
+        value: this.state.serie,
         message: 'Ingrese una serie correcta.',
-      }, () => {
-        this.refSerie.current.focus();
-      });
-      return;
-    }
+        ref: this.refSerie
+      },
+      {
+        value: this.state.correlativo,
+        message: 'Ingrese un correlativo..',
+        ref: this.refCorrelativo
+      }
+    ], 'Consultar Comprobante');
 
-    if (isEmpty(this.state.correlativo)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
-        message: 'Ingrese un correlativo.',
-      }, () => {
-        this.refCorrelativo.current.focus();
-      });
-      return;
-    }
+    if (!valid) return;
 
     const accept = await alertKit.question({
       title: 'Consultar Comprobante',
@@ -207,65 +200,40 @@ class CpeElectronicos extends CustomComponent {
   }
 
   onEventConsultarCdr = async () => {
-    if (isEmpty(this.state.ruc)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+    const valid = await validateMany([
+      {
+        value: this.state.ruc,
         message: 'Ingrese el número ruc de la empresa.',
-      }, () => {
-        this.refRuc.current.focus();
-      });
-      return;
-    }
-
-    if (isEmpty(this.state.usuario)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+        ref: this.refRuc
+      },
+      {
+        value: this.state.usuario,
         message: 'El campo usuario es requerido.',
-      }, () => {
-        this.refUsuario.current.focus();
-      });
-      return;
-    }
-
-    if (isEmpty(this.state.clave)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+        ref: this.refUsuario
+      },
+      {
+        value: this.state.clave,
         message: 'El campo contraseña es requerido.',
-      }, () => {
-        this.refClave.current.focus();
-      });
-      return;
-    }
-
-    if (isEmpty(this.state.tipo)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+        ref: this.refClave
+      },
+      {
+        value: this.state.tipo,
         message: 'Seleccione tipo de documento.',
-      }, () => {
-        this.refTipo.current.focus();
-      });
-      return;
-    }
-
-    if (isEmpty(this.state.serie)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
+        ref: this.refTipo
+      },
+      {
+        value: this.state.serie,
         message: 'Ingrese una serie correcta.',
-      }, () => {
-        this.refSerie.current.focus();
-      });
-      return;
-    }
+        ref: this.refSerie
+      },
+      {
+        value: this.state.correlativo,
+        message: 'Ingrese un correlativo..',
+        ref: this.refCorrelativo
+      }
+    ], 'Consultar Comprobante');
 
-    if (isEmpty(this.state.correlativo)) {
-      alertKit.warning({
-        title: 'Consultar Comprobante',
-        message: 'Ingrese un correlativo.',
-      }, () => {
-        this.refCorrelativo.current.focus();
-      });
-      return;
-    }
+    if (!valid) return;
 
     const accept = await alertKit.question({
       title: 'Consultar Comprobante',
@@ -300,7 +268,7 @@ class CpeElectronicos extends CustomComponent {
             alertKit.success({
               title: 'Consultar Comprobante',
               message: 'Resultado: Código ' + result.code + ' ' + result.message,
-            }, () => {            
+            }, () => {
               this.props.exportFileAsync({
                 type: 'export',
                 payload: {

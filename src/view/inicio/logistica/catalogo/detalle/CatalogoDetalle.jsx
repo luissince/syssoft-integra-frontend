@@ -9,7 +9,7 @@ import ErrorResponse from '../../../../../model/class/error-response';
 import { CANCELED } from '../../../../../model/types/types';
 import {
   detailCatalogo,
-  documentsPdfCatalogo,
+  getPdfCatalogo,
 } from '../../../../../network/rest/principal.network';
 import Row from '../../../../../components/Row';
 import Column from '../../../../../components/Column';
@@ -168,7 +168,7 @@ class CatalogoDetalle extends CustomComponent {
       message: 'Procesando información...',
     });
 
-    const response = await documentsPdfCatalogo(this.state.cabecera.idCatalogo);
+    const response = await getPdfCatalogo(this.state.cabecera.idCatalogo);
 
     if (response instanceof ErrorResponse) {
       if (response.getType() === CANCELED) return;
