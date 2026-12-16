@@ -1,15 +1,10 @@
 import {
-  rounded,
-  formatCurrency,
   formatTime,
-  isEmpty,
 } from '../../../../../helper/utils.helper';
 import { connect } from 'react-redux';
 import ContainerWrapper from '../../../../../components/Container';
 import {
-  detailCobro,
   detailConsulta,
-  documentsPdfInvoicesCobro,
 } from '../../../../../network/rest/principal.network';
 import SuccessReponse from '../../../../../model/class/response';
 import ErrorResponse from '../../../../../model/class/error-response';
@@ -21,18 +16,11 @@ import Row from '../../../../../components/Row';
 import Column from '../../../../../components/Column';
 import {
   Table,
-  TableBody,
-  TableCell,
   TableHead,
   TableHeader,
-  TableResponsive,
   TableRow,
-  TableTitle,
 } from '../../../../../components/Table';
-import Button from '../../../../../components/Button';
 import PropTypes from 'prop-types';
-import React from 'react';
-import pdfVisualizer from 'pdf-visualizer';
 
 /**
  * Componente que representa una funcionalidad específica.

@@ -8,7 +8,7 @@ import { connect } from 'react-redux';
 import ContainerWrapper from '../../../../../components/Container';
 import {
   detailCobro,
-  documentsPdfInvoicesCobro,
+  getPdfCobro,
 } from '../../../../../network/rest/principal.network';
 import SuccessReponse from '../../../../../model/class/response';
 import ErrorResponse from '../../../../../model/class/error-response';
@@ -187,7 +187,7 @@ class CobroDetalle extends CustomComponent {
 
   handlePrint = async (size) => {
     await pdfVisualizer.init({
-      url: documentsPdfInvoicesCobro(this.state.idCobro, size),
+      url: getPdfCobro(this.state.idCobro, size),
       title: 'Ingreso',
       titlePageNumber: 'Página',
       titleLoading: 'Cargando...',

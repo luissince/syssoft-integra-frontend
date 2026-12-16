@@ -13,7 +13,7 @@ import ErrorResponse from '../../../../../model/class/error-response';
 import { CANCELED } from '../../../../../model/types/types';
 import {
   detailGasto,
-  documentsPdfInvoicesGasto,
+  getPdfGasto,
 } from '../../../../../network/rest/principal.network';
 import { SpinnerView } from '../../../../../components/Spinner';
 import Title from '../../../../../components/Title';
@@ -182,7 +182,7 @@ class GastoDetalle extends CustomComponent {
 
   handlePrint = async (size) => {
     await pdfVisualizer.init({
-      url: documentsPdfInvoicesGasto(this.state.idGasto, size),
+      url: getPdfGasto(this.state.idGasto, size),
       title: 'Gasto',
       titlePageNumber: 'Página',
       titleLoading: 'Cargando...',
