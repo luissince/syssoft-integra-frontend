@@ -75,12 +75,24 @@ const buttonVariants = cva(
           "focus-visible:outline-none focus-visible:ring-2",
           "focus-visible:ring-error focus-visible:ring-offset-2"
         ),
+        muted: cn(
+          "bg-gray-200 text-gray-700 hover:bg-gray-300",
+          "focus-visible:outline-none focus-visible:ring-2",
+          "focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+        ),
+        white: cn(
+          "bg-white text-gray-700 border border-gray-200",
+          "hover:bg-gray-50 hover:border-gray-300",
+          "focus-visible:outline-none focus-visible:ring-2",
+          "focus-visible:ring-gray-300 focus-visible:ring-offset-2"
+        ),
       },
       size: {
         default: "h-10 px-4 py-2",
         sm: "h-9 rounded px-3",
         lg: "h-11 rounded px-8",
         icon: "h-10 w-10",
+        auto: "px-3 py-2"
       },
     },
     defaultVariants: {

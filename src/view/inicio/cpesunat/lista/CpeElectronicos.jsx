@@ -6,6 +6,7 @@ import {
   isText,
   guId,
   getPathNavigation,
+  formatNumberWithZeros,
 } from '../../../../helper/utils.helper';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
@@ -34,7 +35,6 @@ import {
 } from '../../../../model/types/tipo-comprobante';
 import { SpinnerView } from '../../../../components/Spinner';
 import Title from '../../../../components/Title';
-import Button from '../../../../components/Button';
 import Search from '../../../../components/Search';
 import {
   setListaCpeSunatData,
@@ -51,6 +51,7 @@ import { DatePicker } from '@/components/DatePicker';
 import { emailAsync } from '@/redux/emailSlice';
 import { getUrlPdfVenta } from '@/network/rest/api-client';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Button } from '@/components/ui/button';
 
 /**
  * Componente que representa una funcionalidad específica.
@@ -381,8 +382,8 @@ class CpeElectronicos extends CustomComponent {
     });
   };
 
-  handleSelectSucursal = (event) => {
-    this.setState({ idSucursal: event.target.value }, async () => {
+  handleSelectSucursal = (value) => {
+    this.setState({ idSucursal: value }, async () => {
       const facturado = await this.fetchComprobante(VENTA);
       const notaCredito = await this.fetchComprobante(NOTA_DE_CREDITO);
       const guiaRemision = await this.fetchComprobante(GUIA_DE_REMISION);
@@ -796,7 +797,7 @@ class CpeElectronicos extends CustomComponent {
 
   opcionButtonEnvio(image, alt, onClick) {
     return (
-      <Button className="btn-light btn-sm" onClick={onClick}>
+      <Button variant="muted" size="auto" onClick={onClick}>
         <img src={image} alt={alt} width="22" />
       </Button>
     );
@@ -982,7 +983,7 @@ class CpeElectronicos extends CustomComponent {
                       className="text-blue-600 hover:underline font-medium"
                     >
                       {item.comprobante}<br />
-                      <span className="font-mono">{item.serie}-{item.numeracion}</span>
+                      <span className="font-mono">{item.serie}-{formatNumberWithZeros(item.numeracion)}</span>
                     </Link>
                   </div>
 
@@ -1040,17 +1041,10 @@ class CpeElectronicos extends CustomComponent {
         {/* Acciones principales + Toggle vista */}
         <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex flex-wrap gap-3">
-            <button
-              onClick={this.loadInit}
-              className={cn(
-                "w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2",
-                "bg-gray-200 text-gray-700 text-sm font-medium rounded",
-                "hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 transition",
-              )}
-            >
+            <Button variant="muted" onClick={this.loadInit}>
               <i className="bi bi-arrow-clockwise"></i>
               Recargar Vista
-            </button>
+            </Button>
           </div>
 
           {/* Toggle view */}
@@ -1206,17 +1200,25 @@ class CpeElectronicos extends CustomComponent {
           </div>
 
           <div className="w-full">
-            <select
+            <Select
               value={this.state.idSucursal}
-              onChange={this.handleSelectSucursal}
-              className="w-full px-4 py-2 h-10 border border-gray-300 text-sm rounded focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              onValueChange={this.handleSelectSucursal}
             >
-              {this.state.sucursales.map((item, index) => (
-                <option key={index} value={item.idSucursal}>
-                  {item.nombre}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger>
+                <SelectValue defaultValue="" placeholder="- SUCURSALES -" />
+              </SelectTrigger>
+
+              <SelectContent>
+                {this.state.sucursales.map((item, index) => (
+                  <SelectItem
+                    key={index}
+                    value={String(item.idSucursal)}
+                  >
+                    {item.nombre}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
