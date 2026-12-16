@@ -451,9 +451,9 @@ export async function updateCatalogo(data) {
   );
 }
 
-export async function documentsPdfCatalogo(idCatalogo) {
+export async function getPdfCatalogo(idCatalogo) {
   return await Resolve.create(
-    instancePrincipal.get(`/api/catalogo/documents/pdf/${idCatalogo}`),
+    instancePrincipal.get(`/api/catalogo/pdf/${idCatalogo}`),
   );
   // return `${
   //   instancePrincipal.getUri()
@@ -1453,9 +1453,9 @@ export async function cancelCobro(params, signal) {
   );
 }
 
-export function documentsPdfInvoicesCobro(idCobro, size) {
+export function getPdfCobro(idCobro, size) {
   return `${instancePrincipal.getUri()
-    }/api/cobro/documents/pdf/invoices/${idCobro}/${size}`;
+    }/api/cobro/pdf/${idCobro}/${size}`;
 }
 
 // ------------------------------------------------------------------------
@@ -1502,9 +1502,9 @@ export async function cancelGasto(params, signal) {
   );
 }
 
-export function documentsPdfInvoicesGasto(idGasto, size) {
+export function getPdfGasto(idGasto, size) {
   return `${instancePrincipal.getUri()
-    }/api/gasto/documents/pdf/invoices/${idGasto}/${size}`;
+    }/api/gasto/pdf/${idGasto}/${size}`;
 }
 // ------------------------------------------------------------------------
 // FIN PARA GASTO

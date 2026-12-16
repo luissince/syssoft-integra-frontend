@@ -11,7 +11,7 @@ import {
   comboComprobante,
   comboMoneda,
   createGasto,
-  documentsPdfInvoicesGasto,
+  getPdfGasto,
   filtrarConcepto,
   filtrarPersona,
 } from '../../../../../network/rest/principal.network';
@@ -492,7 +492,7 @@ class GastoCrear extends CustomComponent {
 
   handlePrinterImpresion = (size) => {
     pdfVisualizer.printer({
-      printable: documentsPdfInvoicesGasto(this.state.idGasto, size),
+      printable: getPdfGasto(this.state.idGasto, size),
       type: 'pdf',
       showModal: true,
       modalMessage: 'Recuperando documento...',

@@ -13,7 +13,7 @@ import {
   filtrarConcepto,
   comboComprobante,
   comboMoneda,
-  documentsPdfInvoicesCobro,
+  getPdfCobro,
 } from '../../../../../network/rest/principal.network';
 import SuccessReponse from '../../../../../model/class/response';
 import ErrorResponse from '../../../../../model/class/error-response';
@@ -493,7 +493,7 @@ class CobroCrear extends CustomComponent {
 
   handlePrinterImpresion = (size) => {
     pdfVisualizer.printer({
-      printable: documentsPdfInvoicesCobro(this.state.idCobro, size),
+      printable: getPdfCobro(this.state.idCobro, size),
       type: 'pdf',
       showModal: true,
       modalMessage: 'Recuperando documento...',
