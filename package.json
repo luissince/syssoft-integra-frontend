@@ -38,6 +38,7 @@
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "date-fns": "^4.1.0",
+    "html-to-pdf-browser": "^0.1.0-beta.0",
     "lucide-react": "0.439.0",
     "pdf-visualizer": "^1.0.27",
     "print-js": "1.6.0",

@@ -4,7 +4,6 @@ import ContainerWrapper from '../../../../../components/Container';
 import CustomComponent from '@/components/CustomComponent';
 import {
   currentDate,
-  formatNumberWithZeros,
   formatTime,
   isEmpty,
 } from '../../../../../helper/utils.helper';
@@ -419,15 +418,14 @@ class GuiaRemision extends CustomComponent {
                   </div>
 
                   <div>
-                    {item.tipoDocumento} - {item.documento}
-                    <br />
-                    {item.informacion}
+                    {item.tipoDocumento} - {item.documento}                  
+                    <div className="text-xs text-gray-500">{item.informacion}</div>
                   </div>
 
                   <div>
                     {item.comprobante}
                     <br />
-                    {item.serie}-{formatNumberWithZeros(item.numeracion)}
+                    {item.serie}-{item.numeracion}
                   </div>
 
                   <div>
@@ -444,7 +442,7 @@ class GuiaRemision extends CustomComponent {
                         <>
                           {item.comprobanteRef}
                           <br />
-                          {item.serieRef}-{formatNumberWithZeros(item.numeracionRef)}</>
+                          {item.serieRef}-{item.numeracionRef}</>
                       ) :
                         (
                           <></>

@@ -248,17 +248,19 @@ export async function sendDocumentWhatsApp(body: { to: string, url: string, file
 
 type DocumentParams = {
   idVenta: string;
+  type?: "document" | "preview";
   size: "A4" | "80mm" | "58mm";
-  outputType?: "pdf" | "jpeg" | "png";
+  outputType?: "pdf" | "jpeg" | "png" | "html";
   params?: Record<string, string>;
 };
 
 function pdfVentaUrl({
   idVenta,
+  type = "document",
   size,
   outputType = "pdf",
 }: DocumentParams) {
-  const url = `/api/factura/pdf/document/${idVenta}/${size}/${outputType}`;
+  const url = `/api/factura/pdf/${type}/${idVenta}/${size}/${outputType}`;
 
   return `${apiClient.getUri()}${url}`;
 }
@@ -281,6 +283,16 @@ export async function getBlobPdfVenta({
       responseType: "arraybuffer",
     })
   );
+}
+
+// Siempre devuelve un html
+export function getHtmlPdfVenta({
+  ...options
+}: DocumentParams) {
+  return pdfVentaUrl({
+    ...options,
+    outputType: "html",
+  });
 }
 
 /*

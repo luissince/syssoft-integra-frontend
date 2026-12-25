@@ -195,7 +195,6 @@ class GuiaRemisionCrear extends CustomComponent {
     if (state) {
       // En caso es venta
       if (state.idVenta) {
-        console.log(state)
         this.loadVenta(state);
       }
 
@@ -255,6 +254,7 @@ class GuiaRemisionCrear extends CustomComponent {
         comprobantes.length === 1 ? comprobantes[0].idComprobante : '',
       motivoTraslado,
       tipoPeso,
+      codigoAnexoPartida: sucursal.codigoAnexo,
       direccionPartida: sucursal.direccion,
       vehiculo: vehiculo ?? null,
       conductor: conductor ?? null,
@@ -1162,7 +1162,7 @@ class GuiaRemisionCrear extends CustomComponent {
     }
 
     if (
-      this.state.idModalidadTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA &&
+      this.state.idMotivoTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA &&
       isEmpty(this.state.codigoAnexoPartida)
     ) {
       alertKit.warning({
@@ -1198,7 +1198,7 @@ class GuiaRemisionCrear extends CustomComponent {
     }
 
     if (
-      this.state.idModalidadTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA &&
+      this.state.idMotivoTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA &&
       isEmpty(this.state.codigoAnexoLlegada)
     ) {
       alertKit.warning({

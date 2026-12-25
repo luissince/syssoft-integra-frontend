@@ -554,7 +554,7 @@ const Form = ({
                                             Codigo Anexo Partida: <i className="fa fa-asterisk text-danger small"></i>
                                         </label>
                                     }
-                                    placeholder="Ingrese su código anexo de partida..."
+                                    placeholder="Ingrese su código anexo de partida ejemplo(0000)..."
                                     ref={refCodigoAnexoPartida}
                                     value={codigoAnexoPartida}
                                     onChange={handleInputCodigoAnexoPartida}
@@ -622,7 +622,7 @@ const Form = ({
                                             Codigo Anexo Llegada: <i className="fa fa-asterisk text-danger small"></i>
                                         </label>
                                     }
-                                    placeholder="Ingrese su código anexo de llegada..."
+                                    placeholder="Ingrese su código anexo de llegada ejemplo(0002)..."
                                     ref={refCodigoAnexoLlegada}
                                     value={codigoAnexoLlegada}
                                     onChange={handleInputCodigoAnexoLlegada}

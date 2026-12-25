@@ -1104,7 +1104,7 @@ class GuiaRemisionEditar extends CustomComponent {
     }
 
     if (
-      this.state.idModalidadTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA &&
+      this.state.idMotivoTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA &&
       isEmpty(this.state.codigoAnexoPartida)
     ) {
       alertKit.warning({
@@ -1141,7 +1141,7 @@ class GuiaRemisionEditar extends CustomComponent {
     }
 
     if (
-      this.state.idModalidadTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA &&
+      this.state.idMotivoTraslado === MOTIVO_TRASLADO.TRASLADO_ENTRE_ESTABLECIMIENTO_MISMA_EMPRESA &&
       isEmpty(this.state.codigoAnexoLlegada)
     ) {
       alertKit.warning({
