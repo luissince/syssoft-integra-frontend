@@ -6,7 +6,6 @@ import {
   formatTime,
   isText,
   isEmpty,
-  formatNumberWithZeros
 } from '../../../../../helper/utils.helper';
 import { connect } from 'react-redux';
 import ContainerWrapper from '../../../../../components/Container';
@@ -174,8 +173,6 @@ class VentaDetalle extends CustomComponent {
       titleLoading: 'Cargando...',
     });
   };
-
-
   //------------------------------------------------------------------------------------------
   // Modal de enviar WhatsApp
   //------------------------------------------------------------------------------------------
@@ -339,7 +336,7 @@ class VentaDetalle extends CustomComponent {
             },
             {
               label: 'Comprobante', value: () => {
-                return cabecera.comprobante + '  ' + cabecera.serie + '-' + formatNumberWithZeros(cabecera.numeracion);
+                return cabecera.comprobante + '  ' + cabecera.serie + '-' + cabecera.numeracion;
               }
             },
             {

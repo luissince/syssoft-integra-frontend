@@ -4,7 +4,6 @@ import {
   isText,
   formatTime,
   rounded,
-  formatNumberWithZeros
 } from '../../../../../helper/utils.helper';
 import { connect } from 'react-redux';
 import {
@@ -239,7 +238,7 @@ class GuiaRemisionDetalle extends CustomComponent {
             },
             {
               label: 'Comprobante', value: () => {
-                return cabecera.comprobante + '  ' + cabecera.serie + '-' + formatNumberWithZeros(cabecera.numeracion);
+                return cabecera.comprobante + '  ' + cabecera.serie + '-' + cabecera.numeracion;
               }
             },
             { label: 'Fecha Traslado', value: () => cabecera.fechaTraslado },
@@ -261,7 +260,7 @@ class GuiaRemisionDetalle extends CustomComponent {
 
             {
               label: 'Comprobante Asociado', value: () => {
-                return cabecera.comprobanteRef + ' ' + cabecera.serieRef + '-' + formatNumberWithZeros(cabecera.numeracionRef)
+                return cabecera.comprobanteRef + ' ' + cabecera.serieRef + '-' + cabecera.numeracionRef
               }
             },
 
@@ -319,7 +318,7 @@ class GuiaRemisionDetalle extends CustomComponent {
   }
 
   renderDetalles() {
-    const { loading, cabecera, detalles } = this.state;
+    const { loading, detalles } = this.state;
 
     if (loading) return null;
 

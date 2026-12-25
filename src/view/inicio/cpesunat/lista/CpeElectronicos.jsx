@@ -5,8 +5,7 @@ import {
   isEmpty,
   isText,
   guId,
-  getPathNavigation,
-  formatNumberWithZeros,
+  getPathNavigation
 } from '../../../../helper/utils.helper';
 import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
@@ -983,7 +982,7 @@ class CpeElectronicos extends CustomComponent {
                       className="text-blue-600 hover:underline font-medium"
                     >
                       {item.comprobante}<br />
-                      <span className="font-mono">{item.serie}-{formatNumberWithZeros(item.numeracion)}</span>
+                      <span className="font-mono">{item.serie}-{item.numeracion}</span>
                     </Link>
                   </div>
 
